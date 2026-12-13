@@ -42,11 +42,13 @@
 | `negation_contrast` | `contrast_shift` |
 | `sarcasm` | `sarcasm_implicit_mixed` |
 
-`difficulty` 也从 `easy/medium/hard` 映射为 `Easy/Medium/Hard`。映射关系同时写入
-`sources.json` 的 `strict` 字段。
+`difficulty` 的内部启发式值为 `easy/medium/hard`；写出时统一为 `Easy/Medium/Hard`，因此
+`answer.csv` 和 `answer_strict.csv` 的难度大小写都与样例一致。映射关系同时写入
+`sources.json` 的 `strict` 字段。所有生成 CSV 统一使用 UTF-8 与 LF 换行；`input.csv`、
+`answer.csv`、`answer_strict.csv`、`metadata.csv` 带 UTF-8 BOM，训练划分文件不带 BOM。
 
 `category` 和 `difficulty` 是按否定/转折线索生成的透明启发式标签，**不是人工难度金标**：
-`sarcasm` → hard；否定+转折 → hard；转折 → hard；否定 → medium；其余 → easy。
+`sarcasm` → `Hard`；否定+转折 → `Hard`；转折 → `Hard`；否定 → `Medium`；其余 → `Easy`。
 
 当前封版模型在该扩展集的 `test.csv` 上（只作诊断，不参与调参）：
 Accuracy 0.8564、Macro-F1 0.8142、负类召回 0.5954、正类召回 0.9786、ECE 0.0401。

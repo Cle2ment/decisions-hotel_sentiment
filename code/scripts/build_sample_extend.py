@@ -219,22 +219,36 @@ def main() -> int:
         "source_id",
         "sarcasm",
     ]
-    data[all_cols].to_csv(OUT / "answer.csv", index=False, encoding="utf-8-sig")
-    data[["id", "review"]].to_csv(OUT / "input.csv", index=False, encoding="utf-8-sig")
+
+    def write_csv(frame: pd.DataFrame, name: str, *, bom: bool) -> None:
+        # 与 sample 一致：UTF-8 BOM + LF；不用平台默认的 CRLF。
+        frame.to_csv(
+            OUT / name,
+            index=False,
+            encoding="utf-8-sig" if bom else "utf-8",
+            lineterminator="\n",
+        )
+
+    full = data[all_cols].copy()
+    full["difficulty"] = full["difficulty"].map(STRICT_DIFFICULTY_MAP)
+    if full["difficulty"].isna().any():
+        raise ValueError("存在未映射的 difficulty")
+    write_csv(full, "answer.csv", bom=True)
+    write_csv(data[["id", "review"]], "input.csv", bom=True)
 
     strict = data[STRICT_COLUMNS].copy()
     strict["category"] = strict["category"].map(STRICT_CATEGORY_MAP)
     strict["difficulty"] = strict["difficulty"].map(STRICT_DIFFICULTY_MAP)
     if strict[["category", "difficulty"]].isna().any().any():
         raise ValueError("存在未映射的 strict category/difficulty")
-    strict.to_csv(OUT / "answer_strict.csv", index=False, encoding="utf-8-sig")
-    data[["id", "source", "source_id", "sarcasm"]].to_csv(
-        OUT / "metadata.csv", index=False, encoding="utf-8-sig"
-    )
+    write_csv(strict, "answer_strict.csv", bom=True)
+    write_csv(data[["id", "source", "source_id", "sarcasm"]], "metadata.csv", bom=True)
 
     for name, part in (("train", train), ("validation", val), ("test", test)):
-        part[["id", "review", "label", "source", "source_id", "sarcasm"]].to_csv(
-            OUT / f"{name}.csv", index=False, encoding="utf-8"
+        write_csv(
+            part[["id", "review", "label", "source", "source_id", "sarcasm"]],
+            f"{name}.csv",
+            bom=False,
         )
 
     payload = {
@@ -251,7 +265,7 @@ def main() -> int:
             str(k): int(v) for k, v in data["category"].value_counts().items()
         },
         "difficulty_counts": {
-            str(k): int(v) for k, v in data["difficulty"].value_counts().items()
+            str(k): int(v) for k, v in full["difficulty"].value_counts().items()
         },
         "strict": {
             "columns": STRICT_COLUMNS,

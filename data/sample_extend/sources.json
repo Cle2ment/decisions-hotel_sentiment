@@ -20,9 +20,9 @@
     "sarcasm": 54
   },
   "difficulty_counts": {
-    "easy": 1702,
-    "medium": 691,
-    "hard": 346
+    "Easy": 1702,
+    "Medium": 691,
+    "Hard": 346
   },
   "strict": {
     "columns": [
@@ -82,12 +82,12 @@
     "test.csv 仅用于扩展集自测，不能用于模型/阈值选择。"
   ],
   "sha256": {
-    "input.csv": "912e0ec57f4c65e381fc76953d293703552a9ccd9478fada206742790973c7ba",
-    "answer.csv": "0431b99ac6d76b941aceacbddc1ca11c4a0f5cbb89fc6975f130affc451728fd",
-    "answer_strict.csv": "f7ba39e1cc5fe89fa03d92bf23f9d18212e38edc4112cf005d30bd601bda10f5",
-    "metadata.csv": "763b8e807691ec44302e01c8f592f164d6ea95b19cfd066f052b28f7591421ec",
-    "train.csv": "87512f5102e8dca0f6a3177475098376bbe9a657957f53875dfda9c452065d8c",
-    "validation.csv": "72f85376784540ab848c3b6eda0cbb58e3c1327b5939c99949a8df10e0fa379a",
-    "test.csv": "6941de174bb7f7f6e981b2d1aa6aa655737c6aff421654284609a9c457825880"
+    "input.csv": "2fcd3f8b86254ed49485144ab61270dd3341545ab66e82035cf2580b643f1ca2",
+    "answer.csv": "66d6847dca1b6dacf68b9be4b50eae9002866f7742c73ee2f76464daf0e45ae7",
+    "answer_strict.csv": "c52fe351d15efaf78fc20478cf0bde8adec3c6c71277af0336d928ede2ea3122",
+    "metadata.csv": "0aa5e9824b898e8e3fc224333af6d54121e85164564c7b9f1404662055be384b",
+    "train.csv": "fc681da1a0aac99ab4a836938cdd69b52ff02310ca3aee2a1d55ab5b3e64950f",
+    "validation.csv": "dd8bb8d0bf4f848162ff2b43dc7c322ba36b474bf1735624facd88a7d4b4762a",
+    "test.csv": "2d0f2d1a0b2334dfc3294f6d24cbbc9d023d1cbbf45fbc94cc8d7d2bf8dd74fd"
   }
 }
