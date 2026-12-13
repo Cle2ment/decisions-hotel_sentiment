@@ -1,7 +1,8 @@
 # sample_extend：真实中文酒店评论困难扩展集
 
-本目录是 **辅助训练/困难诊断集**，不是正式最终测试集，也不是人工重新标注的金标。
-最终测试的 10 条样例只用于文本去重排除，**不进入本训练集**。
+本目录是当前封版的 **真实困难语料训练集 + 困难诊断集**，不是正式最终测试集，也不是人工重新标注的金标。
+最终测试的 10 条样例只用于文本去重排除，**不进入本训练集**。当前封版使用 `train.csv` 参与训练；
+`validation.csv` 和 `test.csv` 只作扩展集诊断，不参与训练或调参。
 
 ## 数据来源
 
@@ -13,7 +14,7 @@
 来源与标签说明见 [`sources.json`](sources.json)。两源合计 **2,739 条**：正向 1,867 / 负向 872。
 标签不是人工金标；VN-MSASar 含 LLM + 人工校验，MAiDE 为源数据情感/评分口径。
 
-未纳入主训练集、但已审计过的候选：
+未纳入当前训练集、但已审计过的候选：
 
 - `online_shopping_10_cats` 酒店类：10,000 条，与 ChnSentiCorp 高度同源；精确去重后
   仅 3,126 条新文本，且 93.5% 为负向，直接加入会明显偏斜，故不放入主集。
@@ -122,8 +123,8 @@ uv run python scripts/train_laya.py \
 验证集固定为原始 `artifacts/data/validation.csv`。常规候选仍应以“validation 与内部 test 不明显退化、困难集同时提升”为准；本次封版是一个**明确的高难优先例外**：validation Macro-F1 从 0.9089 降到 0.8949、test 从 0.8988 降到 0.8932，但最终测试 sample 从 7/10 提升到 8/10，扩展集 Hard/Medium 明显提升，因此按最终测试难度与 sample 同级的假设采用。`sample_extend/test.csv` 仍不能用来单独选择模型。
 
 采用后的封版资产在 `artifacts/final/`，上一封版归档在
-`artifacts/archive/final_before_sample_extend_20261213/`；候选训练与评测明细在
-`artifacts/sample_extend_exp/`、`artifacts/sample_extend_candidate/`。
+`artifacts/archive/final_before_sample_extend_20261213/`；训练配置、校准器、逐条预测和汇总指标见
+`artifacts/final/laya/`。
 
 ## 边界
 

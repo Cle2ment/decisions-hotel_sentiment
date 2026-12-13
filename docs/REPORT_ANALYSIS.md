@@ -213,7 +213,7 @@ uv run python scripts/analyze_error_mechanism.py --device cuda
 验证（在 `code/` 下）：
 
 ```bash
-uv run pytest -q          # 665 passed, 2 skipped
+uv run pytest -q          # 665 passed, 2 skipped（上一封版当时值）
 uv run ruff check .       # All checks passed
 uv run ty check src tests # All checks passed
 ```
