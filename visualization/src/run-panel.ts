@@ -25,7 +25,7 @@ function inspectCsv(text: string): CsvInfo {
   const issues: CsvIssue[] = [];
 
   if (idIdx < 0 || reviewIdx < 0) {
-    issues.push({ level: 'fatal', text: '表头必须包含 id 与 review 两列；当前表头：' + (header.join(' , ') || '（空）') });
+    issues.push({ level: 'fatal', text: `表头必须包含 id 与 review 两列；当前表头：${header.join(' , ') || '（空）'}` });
   }
   if (!dataRows.length) issues.push({ level: 'fatal', text: '没有数据行。' });
 
@@ -38,11 +38,11 @@ function inspectCsv(text: string): CsvInfo {
       if (seen.has(id)) dup += 1; else seen.add(id);
       if (!(r[reviewIdx] || '').trim()) emptyReviews += 1;
     });
-    if (dup) issues.push({ level: 'warn', text: '检测到 ' + dup + ' 个重复 id，服务端会按格式错误处理。' });
-    if (emptyReviews) issues.push({ level: 'warn', text: '有 ' + emptyReviews + ' 条评论为空，将按空评论回退处理。' });
+    if (dup) issues.push({ level: 'warn', text: `检测到 ${dup} 个重复 id，服务端会按格式错误处理。` });
+    if (emptyReviews) issues.push({ level: 'warn', text: `有 ${emptyReviews} 条评论为空，将按空评论回退处理。` });
   }
   if (text.indexOf('\ufffd') >= 0) issues.push({ level: 'warn', text: '文件似乎不是 UTF-8 编码，可能导致解析失败。' });
-  if (!issues.length) issues.push({ level: 'ok', text: dataRows.length + ' 条记录，列名与格式符合要求。' });
+  if (!issues.length) issues.push({ level: 'ok', text: `${dataRows.length} 条记录，列名与格式符合要求。` });
 
   return { header: header, n: dataRows.length, issues: issues, fatal: issues.some((i) => i.level === 'fatal') };
 }
@@ -56,9 +56,9 @@ const LEVEL_CHIP: Record<CsvIssue['level'], string> = { fatal: 'chip--err', warn
 export function issueList(issues: CsvIssue[]): HTMLElement {
   const ul = h('ul', { class: 'filecard__issues' });
   issues.forEach((issue) => {
-    const li = h('li', { class: 'is-' + issue.level });
+    const li = h('li', { class: `is-${issue.level}` });
     li.appendChild(h('span', {
-      class: 'chip ' + (LEVEL_CHIP[issue.level] || 'chip--muted'),
+      class: `chip ${LEVEL_CHIP[issue.level] || 'chip--muted'}`,
       text: LEVEL_TEXT[issue.level] || '提示',
     }));
     li.appendChild(h('span', { text: issue.text }));
@@ -78,11 +78,11 @@ function renderFileCard(): void {
   const dl = h('dl', { class: 'kv kv--compact', style: 'margin-top:.5rem' });
   appendKv(dl, '大小', fmtBytes(f.size), 'is-num');
   appendKv(dl, '记录数', f.info ? fmtInt(f.info.n) : '—', 'is-num');
-  appendKv(dl, '表头', f.info && f.info.header.length ? f.info.header.join(' , ') : '—', 'is-mono');
+  appendKv(dl, '表头', f.info?.header.length ? f.info.header.join(' , ') : '—', 'is-mono');
   appendKv(dl, 'SHA-256（浏览器计算）', f.sha256 || '当前环境不支持计算', 'is-mono');
   card.appendChild(dl);
 
-  if (f.info && f.info.issues.length) card.appendChild(issueList(f.info.issues));
+  if (f.info?.issues.length) card.appendChild(issueList(f.info.issues));
 }
 
 /* ---------- 控件锁定 ---------- */
@@ -96,7 +96,7 @@ export function updateRunControls(): void {
   startBtn.textContent = r.phase === 'submitting'
     ? '提交中…'
     : (r.active ? '运行中…' : (formal ? '申请正式运行' : '开始演练运行'));
-  const canStart = !r.active && !!f && !!f.text && !(f.info && f.info.fatal);
+  const canStart = !r.active && !!f && !!f.text && !(f.info?.fatal);
   startBtn.disabled = !canStart;
 
   $<HTMLInputElement>('#file-input').disabled = r.active;
@@ -113,7 +113,7 @@ export function updateRunControls(): void {
   const hint = $('#run-hint');
   if (r.active) hint.textContent = '任务进行中，完成后可再次发起新的运行。';
   else if (!f) hint.textContent = '先选择输入文件，再启动运行。';
-  else if (f.info && f.info.fatal) hint.textContent = '输入文件未通过格式检查，无法提交。';
+  else if (f.info?.fatal) hint.textContent = '输入文件未通过格式检查，无法提交。';
   else hint.textContent = formal ? '正式运行会在提交前再次确认。' : '演练运行不会影响正式产物。';
 }
 
@@ -130,14 +130,14 @@ export function renderRunStatus(): void {
       : (r.phase === 'running' || r.phase === 'queued' || r.phase === 'submitting') ? 'pill--run'
         : 'pill--idle';
 
-  box.appendChild(h('span', { class: 'pill ' + pillClass, text: STATUS_TEXT[r.phase] || STATUS_TEXT.unknown }));
+  box.appendChild(h('span', { class: `pill ${pillClass}`, text: STATUS_TEXT[r.phase] || STATUS_TEXT.unknown }));
 
   if (r.phase === 'idle' && !r.runId) {
     box.appendChild(h('p', { class: 'runstatus__msg', text: '暂无运行。选择输入并启动后，这里显示任务状态、实测计时与产物下载。' }));
   }
 
   if (r.runId) {
-    box.appendChild(h('p', { class: 'runstatus__msg mono', text: 'run_id：' + r.runId }));
+    box.appendChild(h('p', { class: 'runstatus__msg mono', text: `run_id：${r.runId}` }));
   }
   if (r.message) box.appendChild(h('p', { class: 'runstatus__msg', text: r.message }));
 
@@ -153,7 +153,7 @@ export function renderRunStatus(): void {
 
 function elapsedText(): string {
   if (!state.run.startedAt) return '';
-  return '浏览器已等待 ' + fmtDuration(Date.now() - state.run.startedAt) + '（仅状态展示，不是模型耗时）';
+  return `浏览器已等待 ${fmtDuration(Date.now() - state.run.startedAt)}（仅状态展示，不是模型耗时）`;
 }
 
 function startElapsed(): void {
@@ -172,7 +172,7 @@ function stopElapsed(): void {
 }
 
 function downloadUrl(runId: string, kind: string): string {
-  return API.runs + '/' + encodeURIComponent(runId) + '/download?kind=' + encodeURIComponent(kind);
+  return `${API.runs}/${encodeURIComponent(runId)}/download?kind=${encodeURIComponent(kind)}`;
 }
 
 /* ---------- 状态与计时解析 ---------- */
@@ -358,9 +358,9 @@ function renderRunResult(): void {
   appendKv(tdl, '运行墙钟耗时', timing.wallSec === null ? null : fmtSec(timing.wallSec), 'is-num');
   appendKv(tdl, '格式校验耗时', timing.validationSec === null ? null : fmtSec(timing.validationSec), 'is-num');
   appendKv(tdl, '纯推理耗时', timing.inferenceSec === null ? null : fmtSec(timing.inferenceSec), 'is-num');
-  appendKv(tdl, '平均单条', timing.avgMs === null ? null : fmtMs(timing.avgMs) + ' ms', 'is-num');
-  appendKv(tdl, '中位单条', timing.medianMs === null ? null : fmtMs(timing.medianMs) + ' ms', 'is-num');
-  appendKv(tdl, 'P95 单条', timing.p95Ms === null ? null : fmtMs(timing.p95Ms) + ' ms', 'is-num');
+  appendKv(tdl, '平均单条', timing.avgMs === null ? null : `${fmtMs(timing.avgMs)} ms`, 'is-num');
+  appendKv(tdl, '中位单条', timing.medianMs === null ? null : `${fmtMs(timing.medianMs)} ms`, 'is-num');
+  appendKv(tdl, 'P95 单条', timing.p95Ms === null ? null : `${fmtMs(timing.p95Ms)} ms`, 'is-num');
   appendKv(tdl, '模型加载耗时', timing.modelLoadSec === null ? null : fmtSec(timing.modelLoadSec), 'is-num');
   appendKv(tdl, '服务启动耗时', timing.serviceStartSec === null ? null : fmtSec(timing.serviceStartSec), 'is-num');
   if (timing.modelReused === null) {
@@ -368,7 +368,7 @@ function renderRunResult(): void {
   } else {
     tdl.appendChild(h('dt', { text: '模型复用' }));
     tdl.appendChild(h('dd', null, h('span', {
-      class: 'chip ' + (timing.modelReused ? 'chip--ok' : 'chip--muted'),
+      class: `chip ${timing.modelReused ? 'chip--ok' : 'chip--muted'}`,
       text: timing.modelReused ? '是（常驻服务已加载模型）' : '否（本次运行重新加载）',
     })));
   }
@@ -401,16 +401,16 @@ function renderRunResult(): void {
     csvBlock.appendChild(h('p', { class: 'resultblock__title', text: '由产物 CSV 计算（latency_ms 实测列）' }));
     const cdl = h('dl', { class: 'kv kv--compact' });
     appendKv(cdl, '行数', fmtInt(st.n), 'is-num');
-    appendKv(cdl, '正向 / 负向', st.pos + ' / ' + st.neg, 'is-num');
-    appendKv(cdl, '置信度范围', st.confMin === null ? null : fmt4(st.confMin) + ' – ' + fmt4(st.confMax), 'is-num');
+    appendKv(cdl, '正向 / 负向', `${st.pos} / ${st.neg}`, 'is-num');
+    appendKv(cdl, '置信度范围', st.confMin === null ? null : `${fmt4(st.confMin)} – ${fmt4(st.confMax)}`, 'is-num');
     appendKv(cdl, '置信度均值', st.confMean === null ? null : fmt4(st.confMean), 'is-num');
-    appendKv(cdl, '单条均值', st.latMean === null ? null : fmtMs(st.latMean) + ' ms', 'is-num');
-    appendKv(cdl, '单条中位', st.latMedian === null ? null : fmtMs(st.latMedian) + ' ms', 'is-num');
-    appendKv(cdl, '单条 P95（最近秩）', st.latP95 === null ? null : fmtMs(st.latP95) + ' ms', 'is-num');
+    appendKv(cdl, '单条均值', st.latMean === null ? null : `${fmtMs(st.latMean)} ms`, 'is-num');
+    appendKv(cdl, '单条中位', st.latMedian === null ? null : `${fmtMs(st.latMedian)} ms`, 'is-num');
+    appendKv(cdl, '单条 P95（最近秩）', st.latP95 === null ? null : `${fmtMs(st.latP95)} ms`, 'is-num');
     csvBlock.appendChild(cdl);
     box.appendChild(csvBlock);
   } else if (r.csvError) {
-    box.appendChild(h('p', { class: 'hint', text: '未能读取产物 CSV 进行统计：' + r.csvError }));
+    box.appendChild(h('p', { class: 'hint', text: `未能读取产物 CSV 进行统计：${r.csvError}` }));
   }
 
   const dlBlock = h('div', { class: 'resultblock' });
@@ -426,9 +426,9 @@ function renderRunResult(): void {
   dlBlock.appendChild(links);
   box.appendChild(dlBlock);
 
-  if (r.csvStats && r.csvStats.preview.length) {
+  if (r.csvStats?.preview.length) {
     const details = h('details', { class: 'datatable' });
-    details.appendChild(h('summary', { text: '查看前 ' + r.csvStats.preview.length + ' 行' }));
+    details.appendChild(h('summary', { text: `查看前 ${r.csvStats.preview.length} 行` }));
     const wrap = h('div', { class: 'preview' });
     const table = h('table');
     table.appendChild(h('thead', null, h('tr', null,
@@ -542,7 +542,7 @@ export async function startRun(): Promise<void> {
   const r = state.run;
   if (r.active) return;
   const file = r.file;
-  if (!file || !file.text || (file.info && file.info.fatal)) return;
+  if (!file?.text || (file.info?.fatal)) return;
 
   if (r.mode === 'formal') {
     const confirmed = await confirmFormal(file);
@@ -586,7 +586,7 @@ export async function startRun(): Promise<void> {
     r.phase = 'failed';
     r.message = e.status === 409 || e.status === 423
       ? '推理服务已有任务在运行，请等待其完成后再试。'
-      : '提交失败：' + e.message;
+      : `提交失败：${e.message}`;
     r.errorLog = e.payload ? JSON.stringify(e.payload, null, 2) : '';
     setBusy(false);
     renderRunStatus();
@@ -617,7 +617,7 @@ async function pollOnce(): Promise<void> {
 
   let data: unknown;
   try {
-    data = await request(API.runs + '/' + encodeURIComponent(r.runId), { timeout: 15000 });
+    data = await request(`${API.runs}/${encodeURIComponent(r.runId)}`, { timeout: 15000 });
     r.pollErrors = 0;
   } catch (err) {
     const e = asError(err);
@@ -627,7 +627,7 @@ async function pollOnce(): Promise<void> {
       clearPersistedRun();
       return;
     }
-    r.message = '查询状态失败：' + e.message + '（继续重试 ' + (POLL_MAX_ERRORS - r.pollErrors) + ' 次）';
+    r.message = `查询状态失败：${e.message}（继续重试 ${POLL_MAX_ERRORS - r.pollErrors} 次）`;
     renderRunStatus();
     if (r.pollErrors >= POLL_MAX_ERRORS) {
       finishRun('failed', '连续多次无法查询运行状态，已停止轮询。', '');
@@ -642,8 +642,8 @@ async function pollOnce(): Promise<void> {
   r.detail = detail;
   const st = normalizeStatus(detail);
   r.phase = st.state === 'unknown' ? 'running' : (st.state as RunPhase);
-  r.message = st.raw ? '后端状态：' + st.raw : '任务处理中。';
-  if (st.state === 'unknown') r.message = '后端返回了未识别的状态「' + (st.raw || '空') + '」，继续轮询。';
+  r.message = st.raw ? `后端状态：${st.raw}` : '任务处理中。';
+  if (st.state === 'unknown') r.message = `后端返回了未识别的状态「${st.raw || '空'}」，继续轮询。`;
   renderRunStatus();
 
   if (st.terminal) {
@@ -683,7 +683,7 @@ async function loadRunArtifacts(runId: string): Promise<void> {
   const r = state.run;
   try {
     const res = await fetch(downloadUrl(runId, 'csv'), { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const rows = parseCSV(text).filter((row) => row.some((c) => c.trim() !== ''));
     r.csvStats = statsFromCsv(rows);
@@ -840,7 +840,7 @@ function middleTruncate(text: string, max: number): string {
   if (text.length <= max) return text;
   const head = Math.ceil((max - 1) / 2);
   const tail = max - 1 - head;
-  return text.slice(0, head) + '…' + text.slice(text.length - tail);
+  return `${text.slice(0, head)}…${text.slice(text.length - tail)}`;
 }
 
 function reuseText(it: RunHistoryItem): string {
@@ -852,19 +852,19 @@ function reuseText(it: RunHistoryItem): string {
 function legendText(it: RunHistoryItem, index: number): string {
   const name = middleTruncate(it.filename || it.runId || '运行', 28);
   const time = shortTime(it);
-  return '#' + (index + 1) + ' · ' + name + (time ? ' · ' + time : '') + reuseText(it);
+  return `#${index + 1} · ${name}${time ? ` · ${time}` : ''}${reuseText(it)}`;
 }
 
 function shortTime(it: RunHistoryItem): string {
   if (it.timeMs === null) return it.statusRaw || '';
   const d = new Date(it.timeMs);
   const p = (n: number) => String(n).padStart(2, '0');
-  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 function niceMaxHistory(v: number): number {
   if (!(v > 0)) return 1;
-  const exp = Math.pow(10, Math.floor(Math.log10(v)));
+  const exp = 10 ** Math.floor(Math.log10(v));
   const f = v / exp;
   const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
   return nice * exp;
@@ -907,11 +907,11 @@ function renderHistoryChart(box: HTMLElement, capEl: HTMLElement, runs: RunHisto
     },
   ];
 
-  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-labelledby': 'rh-title rh-desc' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-labelledby': 'rh-title rh-desc' });
   svg.appendChild(s('title', { id: 'rh-title' }, '最近成功运行的耗时对比'));
   svg.appendChild(s('desc', { id: 'rh-desc' },
-    runs.map((it, i) => legendText(it, i) + '：总墙钟 ' + (it.wallSec === null ? '—' : it.wallSec.toFixed(2) + ' s') +
-      '，单条 ' + (it.avgMs === null ? '—' : it.avgMs.toFixed(2) + ' ms')).join('；') + '。'));
+    `${runs.map((it, i) => legendText(it, i) + '：总墙钟 ' + (it.wallSec === null ? '—' : `${it.wallSec.toFixed(2)} s`) +
+      '，单条 ' + (it.avgMs === null ? '—' : `${it.avgMs.toFixed(2)} ms`)).join('；')}。`));
 
   panels.forEach((panel) => {
     const values = runs.map(panel.value);
@@ -935,7 +935,7 @@ function renderHistoryChart(box: HTMLElement, capEl: HTMLElement, runs: RunHisto
       const group = s('g');
       group.appendChild(s('title', null,
         '#' + (i + 1) + ' ' + (it.filename || it.runId || '运行') + '：' + panel.title + ' ' +
-        (value === null ? '后端未提供' : panel.fmt(value) + ' ' + panel.unit) +
+        (value === null ? '后端未提供' : `${panel.fmt(value)} ${panel.unit}`) +
         (it.modelReused === null ? '' : (it.modelReused ? '（模型复用）' : '（重新加载）'))));
       if (value !== null) {
         const y = sy(value);
@@ -948,7 +948,7 @@ function renderHistoryChart(box: HTMLElement, capEl: HTMLElement, runs: RunHisto
         group.appendChild(s('text', { class: 'svg-axis', x: cx, y: yBot - 6, 'text-anchor': 'middle' }, '—'));
       }
       /* 柱下只放编号，完整信息移到图例行，避免长文件名互相重叠 */
-      group.appendChild(s('text', { class: 'svg-num', x: cx, y: axisLabelY, 'text-anchor': 'middle' }, '#' + (i + 1)));
+      group.appendChild(s('text', { class: 'svg-num', x: cx, y: axisLabelY, 'text-anchor': 'middle' }, `#${i + 1}`));
       svg.appendChild(group);
     });
 
@@ -974,7 +974,7 @@ function statusPill(status: string, raw: string | null): HTMLElement {
     : (status === 'failed' || status === 'cancelled') ? 'pill--err'
       : (status === 'running' || status === 'queued') ? 'pill--run' : 'pill--idle';
   const text = STATUS_TEXT[status] || STATUS_TEXT.unknown;
-  return h('span', { class: 'pill ' + cls, title: raw ? '后端状态：' + raw : '', text: text });
+  return h('span', { class: `pill ${cls}`, title: raw ? `后端状态：${raw}` : '', text: text });
 }
 
 function historyTable(items: RunHistoryItem[]): HTMLElement {
@@ -992,7 +992,7 @@ function historyTable(items: RunHistoryItem[]): HTMLElement {
   const tb = h('tbody');
   items.forEach((it) => {
     const modeText = it.mode === 'sample' ? '样例演练' : it.mode === 'formal' ? '正式运行' : (it.mode || '—');
-    const timeText = it.finishedAt ? fmtTimeText(it.finishedAt) : (it.createdAt ? fmtTimeText(it.createdAt) + '（创建）' : '—');
+    const timeText = it.finishedAt ? fmtTimeText(it.finishedAt) : (it.createdAt ? `${fmtTimeText(it.createdAt)}（创建）` : '—');
     tb.appendChild(h('tr', null,
       h('th', { scope: 'row', class: 'is-mono', title: it.runId || '', text: it.filename || it.runId || '—' }),
       h('td', { class: 'is-text', text: modeText }),
@@ -1000,10 +1000,10 @@ function historyTable(items: RunHistoryItem[]): HTMLElement {
       h('td', { class: 'is-text', text: timeText }),
       h('td', { text: it.wallSec === null ? '—' : fmtSec(it.wallSec) }),
       h('td', { text: it.inferenceSec === null ? '—' : fmtSec(it.inferenceSec) }),
-      h('td', { text: it.avgMs === null ? '—' : (it.avgMsDerived ? '≈ ' : '') + fmtMs(it.avgMs) + ' ms' }),
+      h('td', { text: it.avgMs === null ? '—' : `${(it.avgMsDerived ? '≈ ' : '') + fmtMs(it.avgMs)} ms` }),
       h('td', { class: 'is-text' }, it.modelReused === null
         ? h('span', { class: 'muted', text: '—' })
-        : h('span', { class: 'chip ' + (it.modelReused ? 'chip--ok' : 'chip--muted'), text: it.modelReused ? '复用' : '重新加载' }))));
+        : h('span', { class: `chip ${it.modelReused ? 'chip--ok' : 'chip--muted'}`, text: it.modelReused ? '复用' : '重新加载' }))));
   });
   table.appendChild(tb);
   wrap.appendChild(table);
@@ -1071,8 +1071,8 @@ export async function loadRunHistory(): Promise<void> {
     const e = asError(err);
     historyItems = [];
     historyError = (e.status === 404 || e.status === 405)
-      ? '本机服务尚未提供运行历史列表（GET /api/runs 返回 HTTP ' + e.status + '）。'
-      : '读取运行历史失败：' + e.message;
+      ? `本机服务尚未提供运行历史列表（GET /api/runs 返回 HTTP ${e.status}）。`
+      : `读取运行历史失败：${e.message}`;
   }
   historyLoaded = true;
   renderRunHistory();
@@ -1088,7 +1088,7 @@ export async function handleFile(file: File): Promise<void> {
   if (file.size > MAX_FILE_BYTES) {
     r.file = {
       name: file.name, size: file.size, text: '', sha256: null,
-      info: { header: [], n: 0, fatal: true, issues: [{ level: 'fatal', text: '文件过大（' + fmtBytes(file.size) + '），超过 ' + fmtBytes(MAX_FILE_BYTES) + ' 上限。' }] },
+      info: { header: [], n: 0, fatal: true, issues: [{ level: 'fatal', text: `文件过大（${fmtBytes(file.size)}），超过 ${fmtBytes(MAX_FILE_BYTES)} 上限。` }] },
     };
     renderFileCard();
     updateRunControls();
@@ -1101,7 +1101,7 @@ export async function handleFile(file: File): Promise<void> {
   } catch (err) {
     r.file = {
       name: file.name, size: file.size, text: '', sha256: null,
-      info: { header: [], n: 0, fatal: true, issues: [{ level: 'fatal', text: '无法读取文件：' + asError(err).message }] },
+      info: { header: [], n: 0, fatal: true, issues: [{ level: 'fatal', text: `无法读取文件：${asError(err).message}` }] },
     };
     renderFileCard();
     updateRunControls();
@@ -1129,7 +1129,7 @@ export function bindRunEvents(): void {
   $('#pick-file').addEventListener('click', () => { if (!state.run.active) fileInput.click(); });
 
   fileInput.addEventListener('change', () => {
-    const file = fileInput.files && fileInput.files[0];
+    const file = fileInput.files?.[0];
     if (file) handleFile(file);
     fileInput.value = '';
   });
@@ -1143,7 +1143,7 @@ export function bindRunEvents(): void {
     e.preventDefault();
     dropzone.classList.remove('is-dragover');
     if (state.run.active) return;
-    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    const file = e.dataTransfer?.files?.[0];
     if (file) handleFile(file);
   });
 

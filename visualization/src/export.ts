@@ -21,7 +21,7 @@ const EXPORT_SCALE = 2;
 const PAPER = '#ffffff';
 
 function svgSize(svg: SVGSVGElement): { w: number; h: number } {
-  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const vb = svg.viewBox?.baseVal;
   if (vb && vb.width > 0 && vb.height > 0) return { w: vb.width, h: vb.height };
   const rect = svg.getBoundingClientRect();
   return { w: Math.max(1, rect.width), h: Math.max(1, rect.height) };
@@ -38,7 +38,7 @@ function inlineStyles(source: SVGSVGElement, clone: SVGSVGElement): void {
     let css = '';
     for (const prop of EXPORT_PROPS) {
       const value = computed.getPropertyValue(prop);
-      if (value) css += prop + ':' + value + ';';
+      if (value) css += `${prop}:${value};`;
     }
     dst.setAttribute('style', css);
   }
@@ -50,7 +50,7 @@ function serialize(svg: SVGSVGElement, w: number, h: number): string {
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('width', String(w * EXPORT_SCALE));
   clone.setAttribute('height', String(h * EXPORT_SCALE));
-  if (!clone.getAttribute('viewBox')) clone.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  if (!clone.getAttribute('viewBox')) clone.setAttribute('viewBox', `0 0 ${w} ${h}`);
   clone.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
   /* 透明底在深色查看器里会看不清，统一垫一层纸面白底。 */
@@ -63,7 +63,7 @@ function serialize(svg: SVGSVGElement, w: number, h: number): string {
   clone.insertBefore(bg, clone.firstChild);
 
   const text = new XMLSerializer().serializeToString(clone);
-  return '<?xml version="1.0" encoding="UTF-8"?>' + text;
+  return `<?xml version="1.0" encoding="UTF-8"?>${text}`;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -87,7 +87,7 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 function stamp(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  return `${d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
 /** 把 SVG 渲染为 2x PNG 并触发浏览器下载。失败时抛出可读错误。 */
@@ -109,7 +109,7 @@ export async function exportSvgPng(svg: SVGSVGElement, slug: string): Promise<vo
     try {
       const link = document.createElement('a');
       link.href = pngUrl;
-      link.download = (slug || 'chart') + '-' + stamp() + '.png';
+      link.download = `${slug || 'chart'}-${stamp()}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -125,7 +125,7 @@ export async function exportSvgPng(svg: SVGSVGElement, slug: string): Promise<vo
 export function refreshExportButtons(root?: ParentNode): void {
   $$<HTMLButtonElement>('.chart-export', root).forEach((btn) => {
     const host = btn.closest('figure') || btn.closest('.card');
-    const hasSvg = !!(host && host.querySelector('.chart svg'));
+    const hasSvg = !!(host?.querySelector('.chart svg'));
     btn.hidden = !hasSvg;
   });
 }

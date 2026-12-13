@@ -88,7 +88,7 @@ export function setBusy(flag: boolean): void {
 
 export function setEndpointStatus(key: EndpointKey, status: EndpointStatus, message?: string): void {
   state.endpoints[key] = { status: status, message: message || '' };
-  const li = $('#status-list [data-endpoint="' + key + '"]');
+  const li = $(`#status-list [data-endpoint="${key}"]`);
   if (!li) return;
   li.setAttribute('data-status', status);
   const label = $('.statuslist__state', li);
@@ -119,7 +119,7 @@ export function renderState(container: HTMLElement | null, opts: StateOptions): 
   while (container.firstChild) container.removeChild(container.firstChild);
   const kind = opts.kind || 'info';
   const box = h('div', {
-    class: 'state state--' + kind + (opts.compact ? ' state--compact' : ''),
+    class: `state state--${kind}${opts.compact ? ' state--compact' : ''}`,
     role: kind === 'error' ? 'alert' : 'status',
   });
   if (kind === 'loading' && !opts.title && !opts.message) {

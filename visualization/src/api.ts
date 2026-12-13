@@ -86,10 +86,10 @@ export async function request(url: string, options?: RequestOptions): Promise<un
   } catch (err) {
     window.clearTimeout(timer);
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new AppError('请求超时（' + Math.round(timeout / 1000) + ' 秒内未响应）');
+      throw new AppError(`请求超时（${Math.round(timeout / 1000)} 秒内未响应）`);
     }
     const detail = err instanceof Error && err.message ? err.message : '网络错误';
-    throw new AppError('无法连接本机服务：' + detail);
+    throw new AppError(`无法连接本机服务：${detail}`);
   }
 
   let text = '';
@@ -110,7 +110,7 @@ export async function request(url: string, options?: RequestOptions): Promise<un
 
   if (!res.ok) {
     const msg = errorMessage(data) ||
-      (res.statusText ? res.statusText + '（HTTP ' + res.status + '）' : 'HTTP ' + res.status);
+      (res.statusText ? `${res.statusText}（HTTP ${res.status}）` : `HTTP ${res.status}`);
     const err = new AppError(msg);
     err.status = res.status;
     err.payload = data;

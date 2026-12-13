@@ -22,7 +22,7 @@ import { refreshExportButtons } from './export';
 
 function orientConfusion(matrix: unknown, labels: unknown): ConfusionData | null {
   if (!Array.isArray(matrix) || matrix.length < 2) return null;
-  const base = [0, 1].map((i) => [0, 1].map((j) => num(matrix[i] && matrix[i][j]) || 0));
+  const base = [0, 1].map((i) => [0, 1].map((j) => num(matrix[i]?.[j]) || 0));
   let order = [0, 1];
   let ordered = false;
   if (Array.isArray(labels) && labels.length >= 2) {
@@ -79,7 +79,7 @@ function normalizeReliability(raw: unknown): ReliabilityData | null {
   let bins: ReliabilityBin[] = [];
 
   const objBins: unknown[] | null = Array.isArray(raw) ? raw : firstArray(src, ['bins', 'data', 'points', 'items']);
-  if (objBins && objBins.length && isObj(objBins[0])) {
+  if (objBins?.length && isObj(objBins[0])) {
     bins = objBins.map((b: unknown, i: number) => {
       const count = num(pick(b, 'count', 'n', 'n_samples', 'samples'));
       let acc = num(pick(b, 'accuracy', 'acc', 'observed_accuracy', 'correct_rate', 'empirical_accuracy'));
@@ -192,7 +192,7 @@ function normalizeRiskCoverage(raw: unknown): RiskCoverageData | null {
       threshold: thr ? thr[i] : null,
     }));
   }
-  if (!points || !points.length) return null;
+  if (!points?.length) return null;
 
   const out = points.map(parseRiskPoint).filter((p): p is RiskPoint => p !== null);
   if (!out.length) return null;
@@ -218,7 +218,7 @@ function normalizeSlices(raw: unknown): SliceEntry[] {
   if (!raw) return [];
   let entries: Array<{ key: string; value: unknown }> = [];
   if (Array.isArray(raw)) {
-    entries = raw.map((item: unknown, i: number) => ({ key: str(pick(item, 'slice', 'name', 'key')) || ('slice_' + i), value: item }));
+    entries = raw.map((item: unknown, i: number) => ({ key: str(pick(item, 'slice', 'name', 'key')) || (`slice_${i}`), value: item }));
   } else if (isObj(raw)) {
     entries = Object.keys(raw).map((key) => ({ key: key, value: raw[key] }));
   }
@@ -273,7 +273,7 @@ function normalizeOod(root: Record<string, unknown>): OodEntry[] {
     const value = root[containers[i]];
     if (!value) continue;
     if (Array.isArray(value)) {
-      entries = value.map((item: unknown, idx: number) => ({ key: str(pick(item, 'key', 'name', 'id')) || ('entry_' + idx), value: item }));
+      entries = value.map((item: unknown, idx: number) => ({ key: str(pick(item, 'key', 'name', 'id')) || (`entry_${idx}`), value: item }));
     } else if (isObj(value)) {
       const looksLikeEntry = ['n_samples', 'accuracy', 'macro_f1', 'n', 'num_samples'].some((k) => k in value);
       if (looksLikeEntry) entries = [{ key: containers[i], value: value }];
@@ -322,7 +322,7 @@ function externalEntryName(groupKey: string, itemKey: string, value: unknown): s
   if (custom) return custom;
   const item = EXTERNAL_ITEM_NAMES[itemKey] || itemKey;
   if (groupKey === 'overall' || groupKey === 'clear_label_subset') return item;
-  return (EXTERNAL_GROUP_NAMES[groupKey] || groupKey) + ' · ' + item;
+  return `${EXTERNAL_GROUP_NAMES[groupKey] || groupKey} · ${item}`;
 }
 
 /**
@@ -340,7 +340,7 @@ function normalizeExternalSummary(summary: Record<string, unknown>): OodEntry[] 
     const value = summary[groupKey];
     if (nestedGroups.indexOf(groupKey) >= 0 && isObj(value)) {
       Object.keys(value).forEach((itemKey) => {
-        const entry = normalizeOodEntry(groupKey + '.' + itemKey, value[itemKey]);
+        const entry = normalizeOodEntry(`${groupKey}.${itemKey}`, value[itemKey]);
         if (!entry) return;
         entry.name = externalEntryName(groupKey, itemKey, value[itemKey]);
         entries.push(entry);
@@ -375,7 +375,7 @@ export function parseAnalysis(raw: unknown): Analysis | null {
 
 function setChartMeta(container: HTMLElement | null, capEl: HTMLElement | null, visible: boolean): void {
   if (capEl) capEl.hidden = !visible;
-  const figure = container && container.closest ? container.closest('figure') : null;
+  const figure = container?.closest ? container.closest('figure') : null;
   if (!figure) return;
   const details = figure.querySelector('.datatable');
   if (details) (details as HTMLElement).hidden = !visible;
@@ -383,7 +383,7 @@ function setChartMeta(container: HTMLElement | null, capEl: HTMLElement | null, 
 
 function niceMax(v: number): number {
   if (!(v > 0)) return 0.1;
-  const exp = Math.pow(10, Math.floor(Math.log10(v)));
+  const exp = 10 ** Math.floor(Math.log10(v));
   const f = v / exp;
   const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
   return nice * exp;
@@ -394,7 +394,7 @@ function legend(items: Array<{ cls: string; text: string }>): HTMLElement {
   const box = h('div', { class: 'chart-legend' });
   items.forEach((it) => {
     box.appendChild(h('span', { class: 'chart-legend__item' },
-      h('span', { class: 'chart-legend__swatch ' + it.cls }),
+      h('span', { class: `chart-legend__swatch ${it.cls}` }),
       h('span', { text: it.text })));
   });
   return box;
@@ -403,7 +403,7 @@ function legend(items: Array<{ cls: string; text: string }>): HTMLElement {
 /** 把 SVG 分组变成可点击 / 可键盘激活的联动入口。 */
 function makeHit(group: SVGElement, link: ChartLink, ariaLabel: string): void {
   const active = getActiveLinkKey() === link.key;
-  group.setAttribute('class', 'chart-hit' + (active ? ' is-active' : ''));
+  group.setAttribute('class', `chart-hit${active ? ' is-active' : ''}`);
   group.setAttribute('role', 'button');
   group.setAttribute('tabindex', '0');
   group.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -434,7 +434,7 @@ function ensureTip(container: HTMLElement): HTMLElement {
 function showTip(tip: HTMLElement, container: HTMLElement, clientX: number, clientY: number, title: string, lines: string[]): void {
   clear(tip);
   tip.appendChild(h('p', { class: 'chart-tip__title', text: title }));
-  lines.forEach((line) => tip.appendChild(h('p', { text: line })));
+  lines.forEach((line) => { tip.appendChild(h('p', { text: line })); });
   tip.hidden = false;
   const rect = container.getBoundingClientRect();
   const tw = tip.offsetWidth;
@@ -444,8 +444,8 @@ function showTip(tip: HTMLElement, container: HTMLElement, clientX: number, clie
   if (left < 0) left = 0;
   let top = clientY - rect.top - th - 12;
   if (top < 0) top = clientY - rect.top + 18;
-  tip.style.left = Math.round(left) + 'px';
-  tip.style.top = Math.round(top) + 'px';
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
 }
 
 function hideTip(tip: HTMLElement): void {
@@ -480,16 +480,16 @@ function renderConfusion(container: HTMLElement, capEl: HTMLElement, tableEl: HT
   const H = top + cell * 2 + gap + 44;
 
   const svg = s('svg', {
-    viewBox: '0 0 ' + W + ' ' + H,
+    viewBox: `0 0 ${W} ${H}`,
     role: 'img',
     'aria-labelledby': 'cm-title cm-desc',
   });
   svg.appendChild(s('title', { id: 'cm-title' }, '混淆矩阵：行是真实标签，列是预测标签'));
   svg.appendChild(s('desc', { id: 'cm-desc' },
-    '真实负向预测为负向 ' + m[0][0] + ' 条，误判为正向 ' + m[0][1] + ' 条；真实正向预测为正向 ' + m[1][1] + ' 条，误判为负向 ' + m[1][0] + ' 条。'));
+    `真实负向预测为负向 ${m[0][0]} 条，误判为正向 ${m[0][1]} 条；真实正向预测为正向 ${m[1][1]} 条，误判为负向 ${m[1][0]} 条。`));
 
   svg.appendChild(s('text', { class: 'svg-label', x: left + cell + gap / 2, y: 18, 'text-anchor': 'middle' }, '预测类别'));
-  svg.appendChild(s('text', { class: 'svg-label', x: 20, y: top + cell + gap / 2, 'text-anchor': 'middle', transform: 'rotate(-90 20 ' + (top + cell + gap / 2) + ')' }, '真实类别'));
+  svg.appendChild(s('text', { class: 'svg-label', x: 20, y: top + cell + gap / 2, 'text-anchor': 'middle', transform: `rotate(-90 20 ${top + cell + gap / 2})` }, '真实类别'));
 
   for (let c = 0; c < 2; c++) {
     svg.appendChild(s('text', {
@@ -510,10 +510,10 @@ function renderConfusion(container: HTMLElement, capEl: HTMLElement, tableEl: HT
       const x = left + c * (cell + gap);
       const y = top + r * (cell + gap);
       const group = s('g');
-      const shareText = rowTotals[r] ? ((value / rowTotals[r]) * 100).toFixed(1) + '%' : '—';
+      const shareText = rowTotals[r] ? `${((value / rowTotals[r]) * 100).toFixed(1)}%` : '—';
       group.appendChild(s('title', null,
         '真实 ' + classNames[r] + ' → 预测 ' + classNames[c] + '：' + value + ' 条' +
-        (rowTotals[r] ? '（占该行 ' + ((value / rowTotals[r]) * 100).toFixed(1) + '%）' : '') + '。点击在预测明细中筛选。'));
+        (rowTotals[r] ? `（占该行 ${((value / rowTotals[r]) * 100).toFixed(1)}%）` : '') + '。点击在预测明细中筛选。'));
 
       group.appendChild(s('rect', {
         class: 'svg-cell', x: x, y: y, width: cell, height: cell, rx: 8,
@@ -530,20 +530,20 @@ function renderConfusion(container: HTMLElement, capEl: HTMLElement, tableEl: HT
       }, String(value)));
       group.appendChild(s('text', {
         class: 'svg-small', x: x + cell / 2, y: y + cell / 2 + 26, 'text-anchor': 'middle', fill: subColor,
-      }, isDiag ? '正确 · ' + shareText : '误判 · ' + shareText));
+      }, isDiag ? `正确 · ${shareText}` : `误判 · ${shareText}`));
 
       const kindText = isDiag ? '正确' : (r === 1 ? 'FN' : 'FP');
       makeHit(group, {
-        key: 'cm:' + r + ':' + c,
+        key: `cm:${r}:${c}`,
         source: '混淆矩阵',
-        label: '真实' + shortNames[r] + ' → 预测' + shortNames[c] + '（' + kindText + '）',
+        label: `真实${shortNames[r]} → 预测${shortNames[c]}（${kindText}）`,
         filters: {
           label: String(r),
           pred: String(c),
           correct: isDiag ? 'correct' : 'wrong',
           sort: isDiag ? 'conf_desc' : 'error_first',
         },
-      }, '真实' + shortNames[r] + '、预测' + shortNames[c] + '：' + value + ' 条，点击在预测明细中筛选');
+      }, `真实${shortNames[r]}、预测${shortNames[c]}：${value} 条，点击在预测明细中筛选`);
 
       svg.appendChild(group);
     }
@@ -621,7 +621,7 @@ function renderReliability(container: HTMLElement, capEl: HTMLElement, tableEl: 
   const sx = (v: number) => x0 + ((v - d0) / (d1 - d0)) * (x1 - x0);
   const sy = (v: number) => yBot - v * (yBot - yTop);
 
-  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-labelledby': 'rel-title rel-desc' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-labelledby': 'rel-title rel-desc' });
   svg.appendChild(s('title', { id: 'rel-title' }, '可靠性图：各置信度分箱的实际准确率'));
   const usableBins = bins.filter((b) => b.acc !== null && b.count !== 0);
   svg.appendChild(s('desc', { id: 'rel-desc' },
@@ -660,7 +660,7 @@ function renderReliability(container: HTMLElement, capEl: HTMLElement, tableEl: 
       if (gap !== null && gap < -1e-9) over += 1;
       if (gap !== null && gap > 1e-9) under += 1;
       const rect = s('rect', {
-        class: 'svg-bar' + tone, x: bx, y: by, width: bw, height: Math.max(0, yBot - by), rx: 2,
+        class: `svg-bar${tone}`, x: bx, y: by, width: bw, height: Math.max(0, yBot - by), rx: 2,
       });
       const toneText = gap === null ? '' : (gap < -1e-9 ? '，过度自信 ' : gap > 1e-9 ? '，不足自信 ' : '，与置信度持平 ') +
         (gap === null ? '' : Math.abs(gap).toFixed(3));
@@ -687,22 +687,22 @@ function renderReliability(container: HTMLElement, capEl: HTMLElement, tableEl: 
 
   svg.appendChild(s('line', { class: 'svg-axis-line', x1: x0, x2: x1, y1: yBot, y2: yBot }));
   svg.appendChild(s('line', { class: 'svg-axis-line', x1: x0, x2: x1, y1: stripBot, y2: stripBot }));
-  svg.appendChild(s('text', { class: 'svg-axis', x: x0, y: stripTop - 12 }, '各箱样本数（最高 ' + fmtInt(maxCount) + ' 条）'));
+  svg.appendChild(s('text', { class: 'svg-axis', x: x0, y: stripTop - 12 }, `各箱样本数（最高 ${fmtInt(maxCount)} 条）`));
   svg.appendChild(s('text', { class: 'svg-label', x: (x0 + x1) / 2, y: H - 12, 'text-anchor': 'middle' }, '预测类别置信度'));
   svg.appendChild(s('text', {
     class: 'svg-label', x: 16, y: (yTop + yBot) / 2, 'text-anchor': 'middle',
-    transform: 'rotate(-90 16 ' + (yTop + yBot) / 2 + ')',
+    transform: `rotate(-90 16 ${(yTop + yBot) / 2})`,
   }, '实际准确率'));
 
   container.appendChild(svg);
   container.appendChild(legend([
-    { cls: 'swatch--over', text: '过度自信（准确率 < 平均置信度）' + (over ? ' ' + over + ' 箱' : '') },
-    { cls: 'swatch--under', text: '不足自信（准确率 > 平均置信度）' + (under ? ' ' + under + ' 箱' : '') },
+    { cls: 'swatch--over', text: `过度自信（准确率 < 平均置信度）${over ? ` ${over} 箱` : ''}` },
+    { cls: 'swatch--under', text: `不足自信（准确率 > 平均置信度）${under ? ` ${under} 箱` : ''}` },
   ]));
 
   capEl.textContent = '柱高为各分箱的实际准确率，虚线为理想校准；柱色表示准确率与平均置信度的高低关系，' +
     '细竖线连接柱顶与理想校准线（校准差距）。下方灰色条为箱内样本数。' +
-    (rel.nBins ? '分箱数 ' + rel.nBins + '（等宽）。' : '') +
+    (rel.nBins ? `分箱数 ${rel.nBins}（等宽）。` : '') +
     (rel.inferred ? '后端未提供分箱边界，横轴位置按等宽区间推断。' : '');
 
   const table = h('table', { class: 'minitable' });
@@ -715,7 +715,7 @@ function renderReliability(container: HTMLElement, capEl: HTMLElement, tableEl: 
   const tb = h('tbody');
   bins.forEach((b) => {
     const rangeText = b.lower !== null && b.upper !== null
-      ? b.lower.toFixed(3) + '–' + b.upper.toFixed(3)
+      ? `${b.lower.toFixed(3)}–${b.upper.toFixed(3)}`
       : '—';
     const gap = b.acc !== null && b.conf !== null ? b.acc - b.conf : null;
     tb.appendChild(h('tr', null,
@@ -778,12 +778,12 @@ function renderRiskCoverage(container: HTMLElement, capEl: HTMLElement, tableEl:
   const sx = (v: number) => x0 + v * (x1 - x0);
   const sy = (v: number) => yBot - (v / yMax) * (yBot - yTop);
 
-  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-labelledby': 'rc-title rc-desc' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-labelledby': 'rc-title rc-desc' });
   svg.appendChild(s('title', { id: 'rc-title' }, '风险—覆盖曲线'));
   svg.appendChild(s('desc', { id: 'rc-desc' },
     '共 ' + pts.length + ' 个点；覆盖率从 ' + pts[0].coverage.toFixed(2) + ' 到 ' +
     pts[pts.length - 1].coverage.toFixed(2) + '，风险最高 ' + maxRisk.toFixed(4) +
-    (baselineRisk === null ? '；后端未提供随机拒答基线。' : '；虚线为随机拒答基线 ' + baselineRisk.toFixed(4) + '。')));
+    (baselineRisk === null ? '；后端未提供随机拒答基线。' : `；虚线为随机拒答基线 ${baselineRisk.toFixed(4)}。`)));
 
   const tickCount = 4;
   for (let i = 0; i <= tickCount; i++) {
@@ -799,15 +799,15 @@ function renderRiskCoverage(container: HTMLElement, capEl: HTMLElement, tableEl:
   /* 曲线下阴影：填充到横轴（风险 0）。 */
   const first = pts[0];
   const last = pts[pts.length - 1];
-  const linePath = pts.map((p, i) => (i === 0 ? 'M' : 'L') + sx(p.coverage).toFixed(2) + ' ' + sy(p.risk).toFixed(2)).join(' ');
-  const areaPath = linePath + ' L' + sx(last.coverage).toFixed(2) + ' ' + yBot + ' L' + sx(first.coverage).toFixed(2) + ' ' + yBot + ' Z';
+  const linePath = pts.map((p, i) => `${(i === 0 ? 'M' : 'L') + sx(p.coverage).toFixed(2)} ${sy(p.risk).toFixed(2)}`).join(' ');
+  const areaPath = `${linePath} L${sx(last.coverage).toFixed(2)} ${yBot} L${sx(first.coverage).toFixed(2)} ${yBot} Z`;
   svg.appendChild(s('path', { class: 'svg-area', d: areaPath }));
 
   if (baselineRisk !== null) {
     svg.appendChild(s('line', { class: 'svg-baseline', x1: x0, x2: x1, y1: sy(baselineRisk), y2: sy(baselineRisk) }));
     svg.appendChild(s('text', {
       class: 'svg-axis svg-halo', x: x0 + 6, y: sy(baselineRisk) - 6, 'text-anchor': 'start',
-    }, '随机拒答基线 ' + fmtPct(baselineRisk, 2)));
+    }, `随机拒答基线 ${fmtPct(baselineRisk, 2)}`));
   }
 
   svg.appendChild(s('path', { class: 'svg-line', d: linePath }));
@@ -817,8 +817,8 @@ function renderRiskCoverage(container: HTMLElement, capEl: HTMLElement, tableEl:
       const dot = s('circle', { class: 'svg-dot', cx: sx(p.coverage), cy: sy(p.risk), r: 2.4 });
       dot.appendChild(s('title', null,
         '覆盖率 ' + p.coverage.toFixed(3) + '，风险 ' + p.risk.toFixed(4) +
-        (p.kept === null ? '' : '，保留 ' + p.kept + ' 条') +
-        (p.threshold === null ? '' : '，阈值 ' + p.threshold)));
+        (p.kept === null ? '' : `，保留 ${p.kept} 条`) +
+        (p.threshold === null ? '' : `，阈值 ${p.threshold}`)));
       svg.appendChild(dot);
     });
   }
@@ -834,14 +834,14 @@ function renderRiskCoverage(container: HTMLElement, capEl: HTMLElement, tableEl:
     svg.appendChild(s('circle', { class: 'svg-dot--op', cx: sx(op.coverage), cy: sy(op.risk), r: 5 }));
     svg.appendChild(s('text', {
       class: 'svg-axis', x: sx(op.coverage) - 10, y: sy(op.risk) - 10, 'text-anchor': 'end',
-    }, op.threshold === null ? '当前工作点' : '阈值 ' + op.threshold + '（只读标记）'));
+    }, op.threshold === null ? '当前工作点' : `阈值 ${op.threshold}（只读标记）`));
   }
 
   svg.appendChild(s('line', { class: 'svg-axis-line', x1: x0, x2: x1, y1: yBot, y2: yBot }));
   svg.appendChild(s('text', { class: 'svg-label', x: (x0 + x1) / 2, y: H - 12, 'text-anchor': 'middle' }, '覆盖率（保留样本比例）'));
   svg.appendChild(s('text', {
     class: 'svg-label', x: 16, y: (yTop + yBot) / 2, 'text-anchor': 'middle',
-    transform: 'rotate(-90 16 ' + (yTop + yBot) / 2 + ')',
+    transform: `rotate(-90 16 ${(yTop + yBot) / 2})`,
   }, '风险（错误率）'));
 
   /* 悬停读数：一次二分查找，不为每个点绑定监听，避免影响运行期间性能。 */
@@ -869,16 +869,16 @@ function renderRiskCoverage(container: HTMLElement, capEl: HTMLElement, tableEl:
     focus.setAttribute('cy', String(sy(p.risk)));
     focus.setAttribute('visibility', 'visible');
     const keptText = p.kept !== null
-      ? fmtInt(p.kept) + ' 条'
-      : (nTotal !== null ? '≈ ' + fmtInt(Math.round(p.coverage * nTotal)) + ' 条（按覆盖率折算）' : '后端未提供');
+      ? `${fmtInt(p.kept)} 条`
+      : (nTotal !== null ? `≈ ${fmtInt(Math.round(p.coverage * nTotal))} 条（按覆盖率折算）` : '后端未提供');
     const lines = [
-      '风险（错误率） ' + fmtPct(p.risk, 2),
-      '保留数 ' + keptText,
+      `风险（错误率） ${fmtPct(p.risk, 2)}`,
+      `保留数 ${keptText}`,
     ];
-    if (p.rejected !== null) lines.push('拒答数 ' + fmtInt(p.rejected) + ' 条');
-    if (p.threshold !== null) lines.push('置信度阈值 ' + p.threshold);
-    if (baselineRisk !== null) lines.push('随机基线 ' + fmtPct(baselineRisk, 2));
-    showTip(tip, container, me.clientX, me.clientY, '覆盖率 ' + fmtPct(p.coverage, 2), lines);
+    if (p.rejected !== null) lines.push(`拒答数 ${fmtInt(p.rejected)} 条`);
+    if (p.threshold !== null) lines.push(`置信度阈值 ${p.threshold}`);
+    if (baselineRisk !== null) lines.push(`随机基线 ${fmtPct(baselineRisk, 2)}`);
+    showTip(tip, container, me.clientX, me.clientY, `覆盖率 ${fmtPct(p.coverage, 2)}`, lines);
   };
   const clearHover = () => {
     guide.setAttribute('visibility', 'hidden');
@@ -889,14 +889,14 @@ function renderRiskCoverage(container: HTMLElement, capEl: HTMLElement, tableEl:
   overlay.addEventListener('mouseleave', clearHover);
 
   const opText = rc.operating
-    ? '红圈为后端标注的当前工作点（覆盖 ' + fmtPct(rc.operating.coverage, 2) + '、风险 ' + fmtPct(rc.operating.risk, 2) + '），仅作位置标记，界面不提供阈值调节。'
+    ? `红圈为后端标注的当前工作点（覆盖 ${fmtPct(rc.operating.coverage, 2)}、风险 ${fmtPct(rc.operating.risk, 2)}），仅作位置标记，界面不提供阈值调节。`
     : (rc.operatingProvided
       ? '后端提供了 operating_point 字段但无法解析，图中不标注工作点。'
       : '后端未提供工作点（operating_point），图中不标注工作点。');
   capEl.textContent = '按置信度从高到低保留样本：横轴为保留比例，纵轴为保留样本中的错误率，曲线越低越好；浅色阴影为曲线下面积。' +
     (baselineRisk !== null
       ? '虚线为随机拒答基线（' + fmtPct(baselineRisk, 2) + '）' +
-        (rc.baseline && rc.baseline.description ? '：' + rc.baseline.description + '。' : '，即整体错误率常数线。')
+        (rc.baseline?.description ? `：${rc.baseline.description}。` : '，即整体错误率常数线。')
       : '后端未提供随机拒答基线，图中不绘制基线。') +
     opText + '悬停可查看该点的覆盖率、风险与保留数。';
 
@@ -1002,7 +1002,7 @@ function buildMechanismStats(rows: Prediction[]): { groups: MechanismGroupStat[]
 
 function buildLengthStats(rows: Prediction[]): { bins: LengthBinStat[]; overall: number | null; covered: number } {
   const bins: LengthBinStat[] = LENGTH_EDGES.map((lo, i) => ({
-    key: 'len:' + i,
+    key: `len:${i}`,
     label: LENGTH_LABELS[i] || String(lo),
     lo: lo,
     hi: i + 1 < LENGTH_EDGES.length ? LENGTH_EDGES[i + 1] : null,
@@ -1050,10 +1050,10 @@ function renderErrorHistogram(container: HTMLElement, capEl: HTMLElement, tableE
   const sx = (v: number) => x0 + ((v - data.lo) / (data.hi - data.lo)) * (x1 - x0);
   const sy = (v: number) => yBot - (v / yMax) * (yBot - yTop);
 
-  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-labelledby': 'eh-title eh-desc' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-labelledby': 'eh-title eh-desc' });
   svg.appendChild(s('title', { id: 'eh-title' }, 'FN 与 FP 的置信度分布'));
   svg.appendChild(s('desc', { id: 'eh-desc' },
-    '共 ' + (data.fn + data.fp) + ' 条错误：FN ' + data.fn + ' 条，FP ' + data.fp + ' 条；横轴为预测类别置信度。'));
+    `共 ${data.fn + data.fp} 条错误：FN ${data.fn} 条，FP ${data.fp} 条；横轴为预测类别置信度。`));
 
   for (let i = 0; i <= 4; i++) {
     const v = (yMax / 4) * i;
@@ -1075,20 +1075,20 @@ function renderErrorHistogram(container: HTMLElement, capEl: HTMLElement, tableE
       const y = sy(pair.count);
       const group = s('g');
       const rect = s('rect', {
-        class: 'svg-bar ' + (pair.kind === 'fn' ? 'svg-bar--fn' : 'svg-bar--fp'),
+        class: `svg-bar ${pair.kind === 'fn' ? 'svg-bar--fn' : 'svg-bar--fp'}`,
         x: pair.x, y: y, width: half, height: Math.max(0, yBot - y), rx: 2,
       });
       const kindText = pair.kind === 'fn' ? 'FN（真实正向 → 预测负向）' : 'FP（真实负向 → 预测正向）';
-      const rangeText = b.lo.toFixed(2) + '–' + b.hi.toFixed(2);
-      group.appendChild(s('title', null, kindText + '，置信度 ' + rangeText + '：' + pair.count + ' 条。点击在预测明细中筛选。'));
+      const rangeText = `${b.lo.toFixed(2)}–${b.hi.toFixed(2)}`;
+      group.appendChild(s('title', null, `${kindText}，置信度 ${rangeText}：${pair.count} 条。点击在预测明细中筛选。`));
       group.appendChild(rect);
       const isLast = i === data.bins.length - 1;
       const lo = b.lo;
       const hi = b.hi;
       makeHit(group, {
-        key: 'hist:' + pair.kind + ':' + i,
+        key: `hist:${pair.kind}:${i}`,
         source: 'FN/FP 置信度分布',
-        label: kindText + ' · 置信度 ' + rangeText,
+        label: `${kindText} · 置信度 ${rangeText}`,
         filters: {
           correct: 'wrong',
           label: pair.kind === 'fn' ? '1' : '0',
@@ -1096,7 +1096,7 @@ function renderErrorHistogram(container: HTMLElement, capEl: HTMLElement, tableE
           sort: 'conf_desc',
         },
         test: (row) => row.conf !== null && row.conf >= lo && (isLast ? row.conf <= hi : row.conf < hi),
-      }, kindText + '，置信度 ' + rangeText + '，' + pair.count + ' 条，点击在预测明细中筛选');
+      }, `${kindText}，置信度 ${rangeText}，${pair.count} 条，点击在预测明细中筛选`);
       svg.appendChild(group);
     });
   });
@@ -1110,7 +1110,7 @@ function renderErrorHistogram(container: HTMLElement, capEl: HTMLElement, tableE
   svg.appendChild(s('text', { class: 'svg-label', x: (x0 + x1) / 2, y: H - 12, 'text-anchor': 'middle' }, '预测类别置信度'));
   svg.appendChild(s('text', {
     class: 'svg-label', x: 16, y: (yTop + yBot) / 2, 'text-anchor': 'middle',
-    transform: 'rotate(-90 16 ' + (yTop + yBot) / 2 + ')',
+    transform: `rotate(-90 16 ${(yTop + yBot) / 2})`,
   }, '错误条数'));
 
   container.appendChild(svg);
@@ -1132,7 +1132,7 @@ function renderErrorHistogram(container: HTMLElement, capEl: HTMLElement, tableE
   const tb = h('tbody');
   data.bins.forEach((b) => {
     tb.appendChild(h('tr', null,
-      h('th', { scope: 'row', text: b.lo.toFixed(2) + '–' + b.hi.toFixed(2) }),
+      h('th', { scope: 'row', text: `${b.lo.toFixed(2)}–${b.hi.toFixed(2)}` }),
       h('td', { text: fmtInt(b.fn) }),
       h('td', { text: fmtInt(b.fp) }),
       h('td', { text: fmtInt(b.fn + b.fp) })));
@@ -1166,17 +1166,17 @@ function renderMechanismGroups(container: HTMLElement, capEl: HTMLElement, table
   const H = top + rowH * data.groups.length + 30;
   const maxErrors = Math.max(1, ...data.groups.map((g) => g.errors));
 
-  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-labelledby': 'mech-title mech-desc' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-labelledby': 'mech-title mech-desc' });
   svg.appendChild(s('title', { id: 'mech-title' }, '语言机制分组的错误数与错误率'));
   svg.appendChild(s('desc', { id: 'mech-desc' },
-    data.groups.map((g) => g.name + ' ' + g.errors + '/' + g.n).join('；') + '。'));
+    `${data.groups.map((g) => `${g.name} ${g.errors}/${g.n}`).join('；')}。`));
 
   data.groups.forEach((g, i) => {
     const y = top + i * rowH;
     const group = s('g');
     const rateText = g.rate === null ? '—' : fmtPct(g.rate, 1);
     group.appendChild(s('title', null,
-      g.name + '：样本 ' + g.n + ' 条，错误 ' + g.errors + ' 条，错误率 ' + rateText + '。点击在预测明细中筛选。'));
+      `${g.name}：样本 ${g.n} 条，错误 ${g.errors} 条，错误率 ${rateText}。点击在预测明细中筛选。`));
     group.appendChild(s('text', { class: 'svg-label', x: labelX, y: y + 24, 'text-anchor': 'end' }, g.name));
     group.appendChild(s('rect', { class: 'svg-bar--track', x: barX0, y: y + 10, width: barX1 - barX0, height: 18, rx: 3 }));
     if (g.errors > 0) {
@@ -1186,19 +1186,19 @@ function renderMechanismGroups(container: HTMLElement, capEl: HTMLElement, table
       }));
     }
     group.appendChild(s('text', { class: 'svg-num', x: numX, y: y + 24, 'text-anchor': 'end' },
-      g.n ? g.errors + ' / ' + g.n + ' · ' + rateText : '无样本'));
+      g.n ? `${g.errors} / ${g.n} · ${rateText}` : '无样本'));
     const key = g.key;
     makeHit(group, {
-      key: 'mech:' + key,
+      key: `mech:${key}`,
       source: '语言机制分组',
-      label: g.name + '（' + g.errors + ' / ' + g.n + ' 条错误）',
+      label: `${g.name}（${g.errors} / ${g.n} 条错误）`,
       filters: { sort: 'error_first' },
       test: (row) => mechanismOf(row) === key,
-    }, g.name + '：样本 ' + g.n + ' 条，错误 ' + g.errors + ' 条，点击在预测明细中筛选');
+    }, `${g.name}：样本 ${g.n} 条，错误 ${g.errors} 条，点击在预测明细中筛选`);
     svg.appendChild(group);
   });
 
-  svg.appendChild(s('text', { class: 'svg-axis', x: barX0, y: H - 12 }, '横条长度 = 错误条数（最多 ' + fmtInt(maxErrors) + ' 条）；右侧为 错误数 / 样本数 · 错误率'));
+  svg.appendChild(s('text', { class: 'svg-axis', x: barX0, y: H - 12 }, `横条长度 = 错误条数（最多 ${fmtInt(maxErrors)} 条）；右侧为 错误数 / 样本数 · 错误率`));
 
   container.appendChild(svg);
 
@@ -1250,10 +1250,10 @@ function renderLengthBins(container: HTMLElement, capEl: HTMLElement, tableEl: H
   const band = (x1 - x0) / data.bins.length;
   const barW = Math.min(46, band - 22);
 
-  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-labelledby': 'len-title len-desc' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-labelledby': 'len-title len-desc' });
   svg.appendChild(s('title', { id: 'len-title' }, '评论长度分箱的错误率'));
   svg.appendChild(s('desc', { id: 'len-desc' },
-    data.bins.map((b) => b.label + ' 字符：' + (b.rate === null ? '无样本' : fmtPct(b.rate, 1))).join('；') + '。'));
+    `${data.bins.map((b) => `${b.label} 字符：${b.rate === null ? '无样本' : fmtPct(b.rate, 1)}`).join('；')}。`));
 
   for (let i = 0; i <= 4; i++) {
     const v = (yMax / 4) * i;
@@ -1265,7 +1265,7 @@ function renderLengthBins(container: HTMLElement, capEl: HTMLElement, tableEl: H
     svg.appendChild(s('line', { class: 'svg-baseline', x1: x0, x2: x1, y1: sy(data.overall), y2: sy(data.overall) }));
     svg.appendChild(s('text', {
       class: 'svg-axis svg-halo', x: x1 - 4, y: sy(data.overall) - 6, 'text-anchor': 'end',
-    }, '整体错误率 ' + fmtPct(data.overall, 2)));
+    }, `整体错误率 ${fmtPct(data.overall, 2)}`));
   }
 
   data.bins.forEach((b, i) => {
@@ -1273,7 +1273,7 @@ function renderLengthBins(container: HTMLElement, capEl: HTMLElement, tableEl: H
     const group = s('g');
     const rateText = b.rate === null ? '无样本' : fmtPct(b.rate, 1);
     group.appendChild(s('title', null,
-      '评论长度 ' + b.label + ' 字符：样本 ' + b.n + ' 条，错误 ' + b.errors + ' 条，错误率 ' + rateText + '。点击在预测明细中筛选。'));
+      `评论长度 ${b.label} 字符：样本 ${b.n} 条，错误 ${b.errors} 条，错误率 ${rateText}。点击在预测明细中筛选。`));
     if (b.rate !== null) {
       const y = sy(b.rate);
       group.appendChild(s('rect', {
@@ -1284,16 +1284,16 @@ function renderLengthBins(container: HTMLElement, capEl: HTMLElement, tableEl: H
       group.appendChild(s('text', { class: 'svg-axis', x: cx, y: yBot - 6, 'text-anchor': 'middle' }, '无样本'));
     }
     group.appendChild(s('text', { class: 'svg-axis', x: cx, y: yBot + 18, 'text-anchor': 'middle' }, b.label));
-    group.appendChild(s('text', { class: 'svg-axis', x: cx, y: yBot + 34, 'text-anchor': 'middle' }, 'n=' + fmtInt(b.n)));
+    group.appendChild(s('text', { class: 'svg-axis', x: cx, y: yBot + 34, 'text-anchor': 'middle' }, `n=${fmtInt(b.n)}`));
     const lo = b.lo;
     const hi = b.hi;
     makeHit(group, {
       key: b.key,
       source: '评论长度分箱',
-      label: b.label + ' 字符（' + b.errors + ' / ' + b.n + ' 条错误）',
+      label: `${b.label} 字符（${b.errors} / ${b.n} 条错误）`,
       filters: { sort: 'error_first' },
       test: (row) => row.reviewLength !== null && row.reviewLength >= lo && (hi === null || row.reviewLength < hi),
-    }, '评论长度 ' + b.label + ' 字符：样本 ' + b.n + ' 条，错误 ' + b.errors + ' 条，点击在预测明细中筛选');
+    }, `评论长度 ${b.label} 字符：样本 ${b.n} 条，错误 ${b.errors} 条，点击在预测明细中筛选`);
     svg.appendChild(group);
   });
 
@@ -1301,13 +1301,13 @@ function renderLengthBins(container: HTMLElement, capEl: HTMLElement, tableEl: H
   svg.appendChild(s('text', { class: 'svg-label', x: (x0 + x1) / 2, y: H - 10, 'text-anchor': 'middle' }, '评论长度（字符）'));
   svg.appendChild(s('text', {
     class: 'svg-label', x: 16, y: (yTop + yBot) / 2, 'text-anchor': 'middle',
-    transform: 'rotate(-90 16 ' + (yTop + yBot) / 2 + ')',
+    transform: `rotate(-90 16 ${(yTop + yBot) / 2})`,
   }, '错误率'));
 
   container.appendChild(svg);
 
   capEl.textContent = '按评论长度（字符数，后端 review_length，缺失时按评论文本长度计算）分箱统计错误率；' +
-    '虚线为同一批样本的整体错误率' + (data.overall === null ? '' : '（' + fmtPct(data.overall, 2) + '）') +
+    '虚线为同一批样本的整体错误率' + (data.overall === null ? '' : `（${fmtPct(data.overall, 2)}）`) +
     '。点击任一分箱可在预测明细中筛选该长度区间的样本。';
 
   const table = h('table', { class: 'minitable' });
@@ -1344,28 +1344,28 @@ export function renderErrorCharts(): void {
 
   if (p.error) {
     caps.forEach((c, i) => { c.textContent = ''; setChartMeta(targets[i], c, false); });
-    tables.forEach((t) => clear(t));
-    targets.forEach((box) => renderState(box, {
+    tables.forEach((t) => { clear(t); });
+    targets.forEach((box) => { renderState(box, {
       kind: 'error', compact: true, title: '预测明细加载失败', message: p.error ? p.error.message : '',
       retry: () => { void loadPredictions().then(renderErrorCharts); },
-    }));
+    }); });
     refreshExportButtons();
     return;
   }
 
   if (!p.loaded) {
     targets.forEach((box, i) => { setChartMeta(box, caps[i], false); renderState(box, { kind: 'loading' }); });
-    tables.forEach((t) => clear(t));
+    tables.forEach((t) => { clear(t); });
     refreshExportButtons();
     return;
   }
 
   if (!p.rows.length) {
     caps.forEach((c, i) => { c.textContent = ''; setChartMeta(targets[i], c, false); });
-    tables.forEach((t) => clear(t));
-    targets.forEach((box) => renderState(box, {
+    tables.forEach((t) => { clear(t); });
+    targets.forEach((box) => { renderState(box, {
       kind: 'empty', compact: true, title: '没有预测明细', message: '后端返回了空列表，无法统计错误分布。',
-    }));
+    }); });
     refreshExportButtons();
     return;
   }
@@ -1449,14 +1449,14 @@ export function renderAnalysis(): void {
       c.textContent = '';
       setChartMeta(targets[i], c, false);
     });
-    tables.forEach((t) => clear(t));
-    targets.forEach((box) => renderState(box, {
+    tables.forEach((t) => { clear(t); });
+    targets.forEach((box) => { renderState(box, {
       kind: 'error',
       compact: true,
       title: '分析数据加载失败',
       message: state.analysisError ? state.analysisError.message : '',
       retry: loadAnalysis,
-    }));
+    }); });
     renderState($('#slices-body'), {
       kind: 'error', compact: true, title: '切片分析不可用', message: state.analysisError ? state.analysisError.message : '', retry: loadAnalysis,
     });
@@ -1519,8 +1519,8 @@ export function renderOod(): void {
       renderState(stateBox, {
         kind: 'empty',
         title: '没有域外诊断数据',
-        message: (ext.note ? ext.note + ' ' : '') + '后端报告 external_diagnostic.exists=false，transfer_summary 不存在。',
-        detail: ext.source ? '来源路径：' + ext.source : '',
+        message: `${ext.note ? `${ext.note} ` : ''}后端报告 external_diagnostic.exists=false，transfer_summary 不存在。`,
+        detail: ext.source ? `来源路径：${ext.source}` : '',
         retry: loadAnalysis,
       });
       return;
@@ -1534,7 +1534,7 @@ export function renderOod(): void {
         message: ext.exists === true
           ? '后端报告 external_diagnostic.exists=true，但 summary 缺失或不是对象。'
           : 'external_diagnostic 未提供可识别的 summary 对象。',
-        detail: ext.source ? '来源路径：' + ext.source : '',
+        detail: ext.source ? `来源路径：${ext.source}` : '',
         retry: loadAnalysis,
       });
       return;
@@ -1559,7 +1559,7 @@ export function renderOod(): void {
   if (ext && (ext.note || ext.source)) {
     const meta = h('div', { style: 'margin-bottom: var(--sp-4)' });
     if (ext.note) meta.appendChild(h('p', { class: 'card__hint', text: ext.note }));
-    if (ext.source) meta.appendChild(h('p', { class: 'card__hint mono', text: '来源：' + ext.source }));
+    if (ext.source) meta.appendChild(h('p', { class: 'card__hint mono', text: `来源：${ext.source}` }));
     stateBox.appendChild(meta);
   }
   clear(body);
@@ -1598,7 +1598,7 @@ export function renderOod(): void {
 
     if (entry.notes.length) {
       const ul = h('ul', { class: 'ood-card__notes' });
-      entry.notes.forEach((n) => ul.appendChild(h('li', { text: n })));
+      entry.notes.forEach((n) => { ul.appendChild(h('li', { text: n })); });
       card.appendChild(ul);
     }
 
@@ -1608,9 +1608,9 @@ export function renderOod(): void {
       const rn = num(pick(ref, 'n_samples', 'num_samples', 'n'));
       const racc = num(pick(ref, 'accuracy', 'acc'));
       const rf1 = num(pick(ref, 'macro_f1', 'macroF1'));
-      if (rn !== null) parts.push(fmtInt(rn) + ' 条');
-      if (racc !== null) parts.push('Accuracy ' + fmt4(racc));
-      if (rf1 !== null) parts.push('Macro-F1 ' + fmt4(rf1));
+      if (rn !== null) parts.push(`${fmtInt(rn)} 条`);
+      if (racc !== null) parts.push(`Accuracy ${fmt4(racc)}`);
+      if (rf1 !== null) parts.push(`Macro-F1 ${fmt4(rf1)}`);
       card.appendChild(h('p', { class: 'ood-reference' },
         h('strong', { text: '参考（内部留出集，不参与诊断结论）：' }),
         parts.length ? parts.join(' · ') : '后端提供了参考对象，但未包含可识别字段。'));
@@ -1637,7 +1637,7 @@ export function renderOod(): void {
       wrap.appendChild(table);
       card.appendChild(wrap);
       if (entry.rows.length > 12) {
-        card.appendChild(h('p', { class: 'card__hint', text: '仅展示前 12 条，共 ' + fmtInt(entry.rows.length) + ' 条。' }));
+        card.appendChild(h('p', { class: 'card__hint', text: `仅展示前 12 条，共 ${fmtInt(entry.rows.length)} 条。` }));
       }
     }
 

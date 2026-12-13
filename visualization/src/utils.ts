@@ -204,7 +204,7 @@ export function fmt4(v: number | null | undefined): string {
 }
 
 export function fmtPct(v: number | null | undefined, digits?: number): string {
-  return v === null || v === undefined ? '—' : (v * 100).toFixed(digits === undefined ? 2 : digits) + '%';
+  return v === null || v === undefined ? '—' : `${(v * 100).toFixed(digits === undefined ? 2 : digits)}%`;
 }
 
 export function fmtMs(v: number | null | undefined, digits?: number): string {
@@ -212,26 +212,26 @@ export function fmtMs(v: number | null | undefined, digits?: number): string {
 }
 
 export function fmtSec(v: number | null | undefined): string {
-  return v === null || v === undefined ? '—' : v.toFixed(2) + ' s';
+  return v === null || v === undefined ? '—' : `${v.toFixed(2)} s`;
 }
 
 export function fmtBytes(n: number | null | undefined): string {
   if (n === null || n === undefined) return '—';
-  if (n < 1024) return n + ' B';
-  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
-  return (n / 1048576).toFixed(2) + ' MB';
+  if (n < 1024) return `${n} B`;
+  if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1048576).toFixed(2)} MB`;
 }
 
 export function fmtDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const mm = String(Math.floor(total / 60)).padStart(2, '0');
   const ss = String(total % 60).padStart(2, '0');
-  return mm + ':' + ss;
+  return `${mm}:${ss}`;
 }
 
 export function fmtClock(date: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return p(date.getHours()) + ':' + p(date.getMinutes()) + ':' + p(date.getSeconds());
+  return `${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}`;
 }
 
 export function splitLabel(v: unknown): string | null {
@@ -293,7 +293,7 @@ export function kvFromObject(obj: unknown, depth: number): HTMLElement {
     const dt = h('dt', { text: fieldLabel(key) });
     let dd: HTMLElement;
     if (typeof value === 'boolean') {
-      dd = h('dd', null, h('span', { class: 'chip ' + (value ? 'chip--ok' : 'chip--warn'), text: value ? '是' : '否' }));
+      dd = h('dd', null, h('span', { class: `chip ${value ? 'chip--ok' : 'chip--warn'}`, text: value ? '是' : '否' }));
     } else if (typeof value === 'number') {
       dd = h('dd', { class: 'is-num', text: String(value) });
     } else if (typeof value === 'string') {
@@ -304,7 +304,7 @@ export function kvFromObject(obj: unknown, depth: number): HTMLElement {
         dd = h('dd', { text: value.map(String).join('、') });
       } else if (level < 2) {
         const details = h('details');
-        details.appendChild(h('summary', { text: value.length + ' 项' }));
+        details.appendChild(h('summary', { text: `${value.length} 项` }));
         const inner = h('div', { class: 'tree' });
         value.slice(0, 20).forEach((item: unknown) => {
           if (isObj(item)) inner.appendChild(kvFromObject(item, level + 1));
@@ -318,7 +318,7 @@ export function kvFromObject(obj: unknown, depth: number): HTMLElement {
     } else if (isObj(value)) {
       if (level < 2) {
         const details = h('details');
-        details.appendChild(h('summary', { text: Object.keys(value).length + ' 个字段' }));
+        details.appendChild(h('summary', { text: `${Object.keys(value).length} 个字段` }));
         details.appendChild(kvFromObject(value, level + 1));
         dd = h('dd', null, details);
       } else {
@@ -367,7 +367,7 @@ export function parseCSV(text: string): string[][] {
 
 /** 在浏览器内计算 SHA-256；环境不支持或失败时返回 null。 */
 export async function sha256Hex(buffer: ArrayBuffer): Promise<string | null> {
-  if (!(window.crypto && window.crypto.subtle)) return null;
+  if (!(window.crypto?.subtle)) return null;
   try {
     const digest = await window.crypto.subtle.digest('SHA-256', buffer);
     return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');

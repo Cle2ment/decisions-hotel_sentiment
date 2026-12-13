@@ -38,7 +38,7 @@ async function loadAll(): Promise<void> {
   await Promise.allSettled(tasks);
   state.loadedAt = new Date();
   const el = $('#loaded-at');
-  if (el) el.textContent = '最近加载 ' + fmtClock(state.loadedAt);
+  if (el) el.textContent = `最近加载 ${fmtClock(state.loadedAt)}`;
   if (state.busy) state.pendingRender = true;
 }
 
@@ -148,12 +148,12 @@ function initSectionNav(): void {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
-      links.forEach((l) => l.removeAttribute('aria-current'));
+      links.forEach((l) => { l.removeAttribute('aria-current'); });
       const link = map.get(entry.target);
       if (link) link.setAttribute('aria-current', 'true');
     });
   }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
-  map.forEach((_, section) => observer.observe(section));
+  map.forEach((_, section) => { observer.observe(section); });
 }
 
 /* ---------- 初始化 ---------- */

@@ -85,7 +85,7 @@ const METRIC_CARDS: MetricSpec[] = [
   {
     label: 'Macro-F1', primary: true, fmt: fmt4,
     getValue: (o) => o.macroF1,
-    sub: (o) => (o.macroF1 === null ? '后端未提供' : fmtPct(o.macroF1) + ' · 首要优化目标'),
+    sub: (o) => (o.macroF1 === null ? '后端未提供' : `${fmtPct(o.macroF1)} · 首要优化目标`),
   },
   {
     label: 'Accuracy', primary: true, fmt: fmt4,
@@ -95,27 +95,27 @@ const METRIC_CARDS: MetricSpec[] = [
   {
     label: 'ECE', primary: true, fmt: fmt4,
     getValue: (o) => o.ece,
-    sub: (o) => (o.eceBins === null ? '越低越好' : o.eceBins + ' 个等宽箱 · 越低越好'),
+    sub: (o) => (o.eceBins === null ? '越低越好' : `${o.eceBins} 个等宽箱 · 越低越好`),
   },
   {
     label: '负类召回', wide: true, fmt: fmt4,
     getValue: (o) => o.negRecall,
-    sub: (o) => (o.negSupport === null ? (o.negRecall === null ? '后端未提供' : fmtPct(o.negRecall)) : '负类样本 ' + fmtInt(o.negSupport)),
+    sub: (o) => (o.negSupport === null ? (o.negRecall === null ? '后端未提供' : fmtPct(o.negRecall)) : `负类样本 ${fmtInt(o.negSupport)}`),
   },
   {
     label: '正类召回', wide: true, fmt: fmt4,
     getValue: (o) => o.posRecall,
-    sub: (o) => (o.posSupport === null ? (o.posRecall === null ? '后端未提供' : fmtPct(o.posRecall)) : '正类样本 ' + fmtInt(o.posSupport)),
+    sub: (o) => (o.posSupport === null ? (o.posRecall === null ? '后端未提供' : fmtPct(o.posRecall)) : `正类样本 ${fmtInt(o.posSupport)}`),
   },
   {
     label: '单条耗时', wide: true,
     getValue: (o) => o.latency.mean,
-    fmt: (v) => fmtMs(v) + ' ms',
+    fmt: (v) => `${fmtMs(v)} ms`,
     sub: (o) => {
       if (o.latency.mean === null) return '后端未提供';
       const parts: string[] = [];
-      if (o.latency.median !== null) parts.push('中位 ' + fmtMs(o.latency.median) + ' ms');
-      if (o.latency.p95 !== null) parts.push('P95 ' + fmtMs(o.latency.p95) + ' ms');
+      if (o.latency.median !== null) parts.push(`中位 ${fmtMs(o.latency.median)} ms`);
+      if (o.latency.p95 !== null) parts.push(`P95 ${fmtMs(o.latency.p95)} ms`);
       return parts.length ? parts.join(' · ') : 'batch=1 实测';
     },
   },
@@ -124,7 +124,7 @@ const METRIC_CARDS: MetricSpec[] = [
     getValue: (o) => o.n,
     sub: (o) => {
       if (o.n === null) return '后端未提供';
-      if (o.negSupport !== null && o.posSupport !== null) return '负 ' + fmtInt(o.negSupport) + ' / 正 ' + fmtInt(o.posSupport);
+      if (o.negSupport !== null && o.posSupport !== null) return `负 ${fmtInt(o.negSupport)} / 正 ${fmtInt(o.posSupport)}`;
       return splitLabel(o.split) || '主结果样本';
     },
   },
@@ -150,7 +150,7 @@ export function renderOverview(): void {
       kind: 'error',
       title: '核心指标加载失败',
       message: state.overviewError.message,
-      detail: state.overviewError.status ? 'HTTP ' + state.overviewError.status : '',
+      detail: state.overviewError.status ? `HTTP ${state.overviewError.status}` : '',
       retry: loadOverview,
     });
     return;
@@ -171,7 +171,7 @@ export function renderOverview(): void {
   METRIC_CARDS.forEach((spec) => {
     const value = spec.getValue(o);
     const el = h('article', {
-      class: 'metric' + (spec.primary ? ' metric--primary' : '') + (spec.wide ? ' metric--wide' : '') + (value !== null && value !== undefined ? '' : ' metric--missing'),
+      class: `metric${spec.primary ? ' metric--primary' : ''}${spec.wide ? ' metric--wide' : ''}${value !== null && value !== undefined ? '' : ' metric--missing'}`,
     });
     el.appendChild(h('p', { class: 'metric__label', text: spec.label }));
     el.appendChild(h('p', { class: 'metric__value', text: value !== null && value !== undefined ? spec.fmt(value) : '—' }));
@@ -184,13 +184,13 @@ export function renderOverview(): void {
 
   const ledeParts: string[] = [];
   const splitText = splitLabel(o.split);
-  if (splitText) ledeParts.push('主结果：' + splitText);
-  if (o.n !== null) ledeParts.push(fmtInt(o.n) + ' 条');
-  if (o.threshold !== null) ledeParts.push('判定阈值 ' + o.threshold + '（只读）');
+  if (splitText) ledeParts.push(`主结果：${splitText}`);
+  if (o.n !== null) ledeParts.push(`${fmtInt(o.n)} 条`);
+  if (o.threshold !== null) ledeParts.push(`判定阈值 ${o.threshold}（只读）`);
   const precision = str(pick(o.meta, 'precision', 'dtype'));
   if (precision) ledeParts.push(precision.toUpperCase());
   const device = str(pick(o.meta, 'device'));
-  if (device) ledeParts.push('设备 ' + device);
+  if (device) ledeParts.push(`设备 ${device}`);
   lede.textContent = ledeParts.length
     ? ledeParts.join(' · ')
     : '后端未提供数据说明，详见下方「数据说明」。';
@@ -212,14 +212,14 @@ function renderDatasetNote(o: Overview): void {
   const dl = h('dl', { class: 'kv' });
   appendKv(dl, '数据划分', splitLabel(o.split));
   appendKv(dl, '样本数', o.n === null ? null : fmtInt(o.n), 'is-num');
-  appendKv(dl, '判定阈值', o.threshold === null ? null : o.threshold + '（只读）', 'is-num');
+  appendKv(dl, '判定阈值', o.threshold === null ? null : `${o.threshold}（只读）`, 'is-num');
   appendKv(dl, 'ECE 分箱数', o.eceBins === null ? null : o.eceBins, 'is-num');
   appendKv(dl, '设备', str(pick(meta, 'device')));
   const batch = num(pick(meta, 'batch_size', 'batch'));
   appendKv(dl, '批大小', batch === null ? null : batch, 'is-num');
   appendKv(dl, '精度', str(pick(meta, 'precision', 'dtype')));
   const maxLen = num(pick(meta, 'max_len', 'max_length'));
-  appendKv(dl, '最大输入长度', maxLen === null ? null : maxLen + ' tokens', 'is-num');
+  appendKv(dl, '最大输入长度', maxLen === null ? null : `${maxLen} tokens`, 'is-num');
   appendKv(dl, '校准', str(pick(meta, 'calibration')));
   appendKv(dl, '选项顺序', str(pick(meta, 'inference_option_order')));
   const fallback = num(pick(meta, 'empty_review_fallback_count'));
@@ -254,14 +254,14 @@ function renderDatasetNote(o: Overview): void {
 
   if (extraDl.childNodes.length) {
     const details = h('details', { class: 'datatable', style: 'margin-top:1rem' });
-    details.appendChild(h('summary', { text: '更多元数据字段（' + (extraDl.childNodes.length / 2) + ' 项）' }));
+    details.appendChild(h('summary', { text: `更多元数据字段（${extraDl.childNodes.length / 2} 项）` }));
     details.appendChild(extraDl);
     box.appendChild(details);
   }
 
   if (o.notes.length) {
     const ul = h('ul', { class: 'dataset__notes' });
-    o.notes.forEach((note) => ul.appendChild(h('li', { text: note })));
+    o.notes.forEach((note) => { ul.appendChild(h('li', { text: note })); });
     box.appendChild(ul);
   }
 }

@@ -36,7 +36,7 @@ export function inspectAnswer(text: string, hasBom?: boolean): AnswerInfo {
   const issues: CsvIssue[] = [];
 
   if (idIdx < 0 || labelIdx < 0) {
-    issues.push({ level: 'fatal', text: '表头必须至少包含 id 与 label 两列；当前表头：' + (header.join(' , ') || '（空）') });
+    issues.push({ level: 'fatal', text: `表头必须至少包含 id 与 label 两列；当前表头：${header.join(' , ') || '（空）'}` });
   }
   if (!dataRows.length) issues.push({ level: 'fatal', text: '没有数据行。' });
 
@@ -54,15 +54,15 @@ export function inspectAnswer(text: string, hasBom?: boolean): AnswerInfo {
       if (!raw) emptyLabel += 1;
       else if (normalizeLabel(raw).code === null) unknown += 1;
     });
-    if (emptyId) issues.push({ level: 'warn', text: '有 ' + emptyId + ' 条记录缺少 id，服务端会按格式错误处理。' });
-    if (dup) issues.push({ level: 'warn', text: '检测到 ' + dup + ' 个重复 id，服务端会按格式错误处理。' });
-    if (emptyLabel) issues.push({ level: 'warn', text: '有 ' + emptyLabel + ' 条记录缺少 label。' });
-    if (unknown) issues.push({ level: 'warn', text: '有 ' + unknown + ' 条 label 不是 0 / 1 或正负向写法，请确认答案文件。' });
+    if (emptyId) issues.push({ level: 'warn', text: `有 ${emptyId} 条记录缺少 id，服务端会按格式错误处理。` });
+    if (dup) issues.push({ level: 'warn', text: `检测到 ${dup} 个重复 id，服务端会按格式错误处理。` });
+    if (emptyLabel) issues.push({ level: 'warn', text: `有 ${emptyLabel} 条记录缺少 label。` });
+    if (unknown) issues.push({ level: 'warn', text: `有 ${unknown} 条 label 不是 0 / 1 或正负向写法，请确认答案文件。` });
   }
   if (text.indexOf('\ufffd') >= 0) issues.push({ level: 'warn', text: '文件似乎不是 UTF-8 编码，可能导致解析失败。' });
 
   if (!issues.some((i) => i.level === 'fatal' || i.level === 'warn')) {
-    issues.push({ level: 'ok', text: dataRows.length + ' 条记录，表头包含 id 与 label。' });
+    issues.push({ level: 'ok', text: `${dataRows.length} 条记录，表头包含 id 与 label。` });
   }
   if (bom) issues.push({ level: 'ok', text: '检测到 UTF-8 BOM：将原样提交，服务端会自动剥离。' });
 
@@ -80,7 +80,7 @@ function parseErrorRow(raw: unknown, index: number): ScoreErrorRow {
   if (label.code === 0 && pred.code === 1) kind = 'fp';
   else if (label.code === 1 && pred.code === 0) kind = 'fn';
   return {
-    id: id === null ? '#' + (index + 1) : id,
+    id: id === null ? `#${index + 1}` : id,
     review: str(pick(r, 'review', 'text', 'comment')) || '',
     label: label,
     pred: pred,
@@ -161,13 +161,13 @@ function fmtTime(iso: string | null): string | null {
   if (!Number.isFinite(ms)) return iso;
   const d = new Date(ms);
   const p = (n: number) => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 function stamp(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  return `${d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
 function safeName(value: string): string {
@@ -180,10 +180,10 @@ function countText(v: number | null): string {
 
 function scoreErrorText(status: number | null, detail: string): string {
   const d = detail || '后端未返回错误说明';
-  if (status === 400) return '答案文件不符合要求：' + d + '。请核对表头是否包含 id 与 label，以及 id 是否与该次运行的输入一致。';
-  if (status === 404) return '找不到这次运行，或本机服务尚未提供答案评测接口：' + d + '。请刷新可评测运行后重试。';
-  if (status === 409) return '这次运行当前不能评测：' + d + '。请确认运行已完成，且本机服务没有其他任务占用。';
-  return '评测失败：' + d;
+  if (status === 400) return `答案文件不符合要求：${d}。请核对表头是否包含 id 与 label，以及 id 是否与该次运行的输入一致。`;
+  if (status === 404) return `找不到这次运行，或本机服务尚未提供答案评测接口：${d}。请刷新可评测运行后重试。`;
+  if (status === 409) return `这次运行当前不能评测：${d}。请确认运行已完成，且本机服务没有其他任务占用。`;
+  return `评测失败：${d}`;
 }
 
 /* ---------- 可评测运行 ---------- */
@@ -245,7 +245,7 @@ function scoreRunOptions(): ScoreRunOption[] {
 
 function runOptionLabel(o: ScoreRunOption): string {
   const tag = o.isCurrent ? '（本次运行，推荐）' : (o.isPreferred ? '（最近完成）' : '');
-  return modeText(o.mode) + ' · ' + (o.filename || '未命名输入') + ' · ' + o.runId + tag;
+  return `${modeText(o.mode)} · ${o.filename || '未命名输入'} · ${o.runId}${tag}`;
 }
 
 function renderScoreRuns(options: ScoreRunOption[]): void {
@@ -260,7 +260,7 @@ function renderScoreRuns(options: ScoreRunOption[]): void {
     runsSignature = signature;
     clear(select);
     if (!options.length) select.appendChild(h('option', { value: '', text: '暂无可评测的运行' }));
-    options.forEach((o) => select.appendChild(h('option', { value: o.runId, text: runOptionLabel(o) })));
+    options.forEach((o) => { select.appendChild(h('option', { value: o.runId, text: runOptionLabel(o) })); });
   }
 
   let next: string | null = null;
@@ -340,7 +340,7 @@ function updateScoreControls(options: ScoreRunOption[]): void {
   else if (!run) hint.textContent = '请选择要评测的运行。';
   else if (!file) hint.textContent = '选择答案 CSV 后即可提交评测。';
   else if (!valid) hint.textContent = '答案文件未通过格式检查，无法提交。';
-  else hint.textContent = '将用所选答案评测运行 ' + run.runId + '（' + modeText(run.mode) + '）。评测只读取该次运行的预测结果。';
+  else hint.textContent = `将用所选答案评测运行 ${run.runId}（${modeText(run.mode)}）。评测只读取该次运行的预测结果。`;
 }
 
 /* ---------- 状态区：处理中 / 失败 / 空 ---------- */
@@ -354,7 +354,7 @@ function renderScoreStatus(options: ScoreRunOption[]): void {
     renderState(box, {
       kind: 'loading',
       title: '正在评测…',
-      message: '正在用答案文件评测运行 ' + (s.selectedRunId || '—') + '，完成后自动显示指标。',
+      message: `正在用答案文件评测运行 ${s.selectedRunId || '—'}，完成后自动显示指标。`,
     });
     return;
   }
@@ -363,7 +363,7 @@ function renderScoreStatus(options: ScoreRunOption[]): void {
       kind: 'error',
       title: '评测失败',
       message: scoreErrorText(s.errorStatus, s.errorDetail),
-      detail: s.errorStatus ? 'HTTP ' + s.errorStatus : '',
+      detail: s.errorStatus ? `HTTP ${s.errorStatus}` : '',
       retry: () => { void submitScore(); },
     });
     return;
@@ -426,8 +426,8 @@ function metricCard(spec: ScoreCardSpec): HTMLElement {
 function recallSub(value: number | null, support: number | null, supportLabel: string, errLabel: string, errCount: number | null): string {
   if (value === null) return '后端未提供';
   const parts = [fmtPct(value)];
-  if (support !== null) parts.push(supportLabel + ' ' + fmtInt(support) + ' 条');
-  if (errCount !== null) parts.push(errLabel + ' ' + fmtInt(errCount));
+  if (support !== null) parts.push(`${supportLabel} ${fmtInt(support)} 条`);
+  if (errCount !== null) parts.push(`${errLabel} ${fmtInt(errCount)}`);
   return parts.join(' · ');
 }
 
@@ -441,15 +441,15 @@ function metricCards(r: ScoreResult): HTMLElement {
   const specs: ScoreCardSpec[] = [
     {
       label: 'Macro-F1', primary: true, value: m.macroF1, fmt: fmt4,
-      sub: m.macroF1 === null ? '后端未提供' : fmtPct(m.macroF1) + ' · 两类等权',
+      sub: m.macroF1 === null ? '后端未提供' : `${fmtPct(m.macroF1)} · 两类等权`,
     },
     {
       label: 'Accuracy', primary: true, value: m.accuracy, fmt: fmt4,
-      sub: m.accuracy === null ? '后端未提供' : fmtPct(m.accuracy) + (m.n === null ? '' : ' · ' + fmtInt(m.n) + ' 条'),
+      sub: m.accuracy === null ? '后端未提供' : fmtPct(m.accuracy) + (m.n === null ? '' : ` · ${fmtInt(m.n)} 条`),
     },
     {
       label: 'ECE', primary: true, value: m.ece, fmt: fmt4,
-      sub: m.ece === null ? '后端未提供' : (m.eceBins === null ? '分箱数后端未提供' : fmtInt(m.eceBins) + ' 个等宽箱') + ' · 越低越好',
+      sub: m.ece === null ? '后端未提供' : `${m.eceBins === null ? '分箱数后端未提供' : `${fmtInt(m.eceBins)} 个等宽箱`} · 越低越好`,
     },
     {
       label: '负类召回', wide: true, value: m.negRecall, fmt: fmt4,
@@ -460,18 +460,18 @@ function metricCards(r: ScoreResult): HTMLElement {
       sub: recallSub(m.posRecall, posSupport, '正类', 'FN', c.fn),
     },
     {
-      label: '单条耗时', wide: true, value: lat.mean, fmt: (v) => fmtMs(v) + ' ms',
+      label: '单条耗时', wide: true, value: lat.mean, fmt: (v) => `${fmtMs(v)} ms`,
       sub: lat.mean === null ? '后端未提供'
-        : '中位 ' + (lat.median === null ? '—' : fmtMs(lat.median) + ' ms') + ' · P95 ' + (lat.p95 === null ? '—' : fmtMs(lat.p95) + ' ms'),
+        : `中位 ${lat.median === null ? '—' : `${fmtMs(lat.median)} ms`} · P95 ${lat.p95 === null ? '—' : `${fmtMs(lat.p95)} ms`}`,
     },
     {
       label: '样本数', wide: true, value: m.n, fmt: fmtInt,
-      sub: negSupport !== null && posSupport !== null ? '负 ' + fmtInt(negSupport) + ' / 正 ' + fmtInt(posSupport) : '本次评测样本',
+      sub: negSupport !== null && posSupport !== null ? `负 ${fmtInt(negSupport)} / 正 ${fmtInt(posSupport)}` : '本次评测样本',
     },
   ];
 
   const grid = h('div', { class: 'metrics score__metrics' });
-  specs.forEach((spec) => grid.appendChild(metricCard(spec)));
+  specs.forEach((spec) => { grid.appendChild(metricCard(spec)); });
   return grid;
 }
 
@@ -528,7 +528,7 @@ function clueCell(row: ScoreErrorRow): HTMLElement {
     td.appendChild(h('span', { class: 'muted', text: row.negation === null && row.contrast === null ? '—' : '无' }));
     return td;
   }
-  chips.forEach((chip) => td.appendChild(chip));
+  chips.forEach((chip) => { td.appendChild(chip); });
   return td;
 }
 
@@ -593,15 +593,15 @@ function errorTable(rows: ScoreErrorRow[]): HTMLElement {
 function summaryText(r: ScoreResult): string {
   const m = r.metrics;
   const parts = ['评测完成'];
-  if (m.n !== null) parts.push(fmtInt(m.n) + ' 条');
-  parts.push('Accuracy ' + (m.accuracy === null ? '—' : fmt4(m.accuracy)));
-  parts.push('Macro-F1 ' + (m.macroF1 === null ? '—' : fmt4(m.macroF1)));
-  let errors = '错例列表 ' + fmtInt(r.errors.length) + ' 条';
+  if (m.n !== null) parts.push(`${fmtInt(m.n)} 条`);
+  parts.push(`Accuracy ${m.accuracy === null ? '—' : fmt4(m.accuracy)}`);
+  parts.push(`Macro-F1 ${m.macroF1 === null ? '—' : fmt4(m.macroF1)}`);
+  let errors = `错例列表 ${fmtInt(r.errors.length)} 条`;
   if (r.confusion.fp !== null && r.confusion.fn !== null) {
-    errors += '（FP ' + fmtInt(r.confusion.fp) + ' · FN ' + fmtInt(r.confusion.fn) + '）';
+    errors += `（FP ${fmtInt(r.confusion.fp)} · FN ${fmtInt(r.confusion.fn)}）`;
   }
   parts.push(errors);
-  return parts.join('，') + '。';
+  return `${parts.join('，')}。`;
 }
 
 function downloadScoreJson(): void {
@@ -611,7 +611,7 @@ function downloadScoreJson(): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'score-' + safeName(r.runId || r.requestRunId) + '-' + stamp() + '.json';
+  link.download = `score-${safeName(r.runId || r.requestRunId)}-${stamp()}.json`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -662,7 +662,7 @@ function renderScoreResult(): void {
   if (stale) {
     box.appendChild(h('p', {
       class: 'score__note',
-      text: '当前选择已变更，下方仍是此前评测的结果（运行 ' + r.requestRunId + ' · 答案 ' + r.requestAnswerName + '）；重新提交后更新。',
+      text: `当前选择已变更，下方仍是此前评测的结果（运行 ${r.requestRunId} · 答案 ${r.requestAnswerName}）；重新提交后更新。`,
     }));
   }
 
@@ -674,7 +674,7 @@ function renderScoreResult(): void {
   box.appendChild(grid);
 
   const errBlock = h('div', { class: 'resultblock' });
-  errBlock.appendChild(h('p', { class: 'resultblock__title', text: '错例列表（' + fmtInt(r.errors.length) + ' 条）' }));
+  errBlock.appendChild(h('p', { class: 'resultblock__title', text: `错例列表（${fmtInt(r.errors.length)} 条）` }));
   if (r.errors.length) {
     errBlock.appendChild(errorTable(r.errors));
     errBlock.appendChild(h('p', {
@@ -699,8 +699,8 @@ export function renderScoreDisclaimer(): void {
   const el = $('#score-disclaimer');
   if (!el) return;
   const n = state.overview ? state.overview.n : null;
-  const home = n === null ? '首页「核心指标」的内部留出集历史结果' : '首页「核心指标」的 ' + fmtInt(n) + ' 条内部留出集历史结果';
-  el.textContent = '本区指标只针对所选最终测试运行的预测结果，与' + home + '不是同一批数据，不能相互比较或替代。';
+  const home = n === null ? '首页「核心指标」的内部留出集历史结果' : `首页「核心指标」的 ${fmtInt(n)} 条内部留出集历史结果`;
+  el.textContent = `本区指标只针对所选最终测试运行的预测结果，与${home}不是同一批数据，不能相互比较或替代。`;
 }
 
 type StageState = 'idle' | 'ready' | 'run' | 'done' | 'err';
@@ -721,7 +721,7 @@ function renderStagesWith(options: ScoreRunOption[]): void {
   let s1: StageState = 'idle';
   let t1 = '尚未运行';
   if (r.active) { s1 = 'run'; t1 = '预测运行中…'; }
-  else if (r.phase === 'success') { s1 = 'done'; t1 = '已完成 · ' + ((r.file && r.file.name) || r.runId || '本次运行'); }
+  else if (r.phase === 'success') { s1 = 'done'; t1 = `已完成 · ${(r.file?.name) || r.runId || '本次运行'}`; }
   else if (r.phase === 'failed') { s1 = 'err'; t1 = '运行失败，可重新发起'; }
   else if (r.phase === 'cancelled') { s1 = 'err'; t1 = '已取消，可重新发起'; }
   else if (options.length) { t1 = '本次会话尚未运行，可评测历史运行'; }
@@ -733,7 +733,7 @@ function renderStagesWith(options: ScoreRunOption[]): void {
   else if (s.phase === 'success' && s.result) {
     s2 = 'done';
     const acc = s.result.metrics.accuracy;
-    t2 = '已出结果 · Accuracy ' + (acc === null ? '—' : fmt4(acc));
+    t2 = `已出结果 · Accuracy ${acc === null ? '—' : fmt4(acc)}`;
   } else if (!options.length) { s2 = 'idle'; t2 = '等待阶段 1 完成'; }
   else if (!s.file) { s2 = 'ready'; t2 = '选择答案 CSV 后提交'; }
   else if (s.file.info.fatal) { s2 = 'err'; t2 = '答案文件未通过格式检查'; }
@@ -770,7 +770,7 @@ export async function submitScore(): Promise<void> {
   if (s.phase === 'scoring') return;
   const runId = s.selectedRunId;
   const file = s.file;
-  if (!runId || !file || !file.text || file.info.fatal) return;
+  if (!runId || !file?.text || file.info.fatal) return;
 
   const seq = ++s.requestSeq;
   s.phase = 'scoring';
@@ -781,7 +781,7 @@ export async function submitScore(): Promise<void> {
 
   let data: unknown;
   try {
-    data = await request(API.runs + '/' + encodeURIComponent(runId) + '/score', {
+    data = await request(`${API.runs}/${encodeURIComponent(runId)}/score`, {
       method: 'POST',
       body: { filename: file.name, content: file.text },
       timeout: POST_TIMEOUT_MS,
@@ -826,7 +826,7 @@ export async function handleAnswerFile(file: File): Promise<void> {
         n: 0,
         hasBom: false,
         fatal: true,
-        issues: [{ level: 'fatal', text: '文件过大（' + fmtBytes(file.size) + '），超过 ' + fmtBytes(MAX_FILE_BYTES) + ' 上限。' }],
+        issues: [{ level: 'fatal', text: `文件过大（${fmtBytes(file.size)}），超过 ${fmtBytes(MAX_FILE_BYTES)} 上限。` }],
       },
     };
     renderScore();
@@ -842,7 +842,7 @@ export async function handleAnswerFile(file: File): Promise<void> {
       size: file.size,
       text: '',
       sha256: null,
-      info: { header: [], n: 0, hasBom: false, fatal: true, issues: [{ level: 'fatal', text: '无法读取文件：' + asError(err).message }] },
+      info: { header: [], n: 0, hasBom: false, fatal: true, issues: [{ level: 'fatal', text: `无法读取文件：${asError(err).message}` }] },
     };
     renderScore();
     return;
@@ -873,7 +873,7 @@ export function bindScoreEvents(): void {
   $('#pick-answer').addEventListener('click', () => { if (idle()) input.click(); });
 
   input.addEventListener('change', () => {
-    const file = input.files && input.files[0];
+    const file = input.files?.[0];
     if (file) void handleAnswerFile(file);
     input.value = '';
   });
@@ -887,7 +887,7 @@ export function bindScoreEvents(): void {
     e.preventDefault();
     zone.classList.remove('is-dragover');
     if (!idle()) return;
-    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    const file = e.dataTransfer?.files?.[0];
     if (file) void handleAnswerFile(file);
   });
 
