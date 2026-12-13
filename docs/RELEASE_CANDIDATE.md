@@ -1,5 +1,7 @@
 # v0.1.0-rc1 发布候选
 
+> 历史发布候选记录。此后封版已切换为 `sample_extend 全量混合 + confidence_fallback + direction-preserving isotonic`；本文的模型、测试数、验收路径和指标均为 rc1 当时值，当前状态见 `README.md` 与 [FINAL_ACCEPTANCE.md](FINAL_ACCEPTANCE.md)。
+
 本候选将可视化工作台、常驻推理服务和 CUDA Graph 加速整合到 master。封版模型、校准、阈值和数据划分不变。后续候选版本统一采用 `v<MAJOR>.<MINOR>.<PATCH>-rc<N>` 命名。
 
 ## 包含内容

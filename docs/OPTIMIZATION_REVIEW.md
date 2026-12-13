@@ -1,6 +1,6 @@
 # 模型优化探索总结
 
-本文汇总在最终模型之外做过的优化尝试、外部数据审计与结论。所有实验均只用 train/validation 做选择，未用 test 调参；未采纳的改动都没有进入 master。实验脚本与完整报告见分支 `experiment/hotel-data-audit`。
+本文汇总在最终模型之外做过的优化尝试、外部数据审计与结论。所有实验均只用 train/validation 做选择，未用 test 调参；本文记录的未采纳改动没有进入 master。实验脚本与完整报告见分支 `experiment/hotel-data-audit`。2026-12-13 的 `sample_extend` 高难例外是单独决策，已在下方和 `README.md` 标注。
 
 > 2026-12-13 更新：当前封版已切换为 `sample_extend 全量混合 + confidence_fallback + direction-preserving isotonic`（高难样本优先）。本文以下“当前基线”与全部指标均指**上一封版** `J_rotation6`，保留作为对照；当前封版指标见 `README.md`、`docs/FINAL_ACCEPTANCE.md` 与 `artifacts/final/laya/fusion_summary.json`。
 

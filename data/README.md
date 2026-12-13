@@ -5,7 +5,7 @@
 | 目录 | 内容 |
 |---|---|
 | `sample/` | 最终测试提供的 10 条样例：输入、参考答案、输出格式样例 |
-| `sample_extend/` | 真实中文酒店评论困难扩展集，用于辅助训练/困难诊断 |
+| `sample_extend/` | 真实中文酒店评论困难扩展集；当前封版训练集 + 困难诊断 |
 
 ### `sample/`
 
@@ -23,6 +23,7 @@
 真实中文酒店评论扩展集，包含 `input.csv`、带来源的 `answer.csv`、
 与最终测试样例六列一致的 `answer_strict.csv`、`metadata.csv`、`train/validation/test`
 和来源/许可清单。它**不是**正式最终测试集，标签来自公开语料口径，不是人工金标。
+当前封版使用其 `train` 划分参与训练；`validation/test` 只作扩展集诊断。
 详见 [`sample_extend/README.md`](sample_extend/README.md)。
 
 ## 2. 输入与输出格式
