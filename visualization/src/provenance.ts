@@ -64,7 +64,7 @@ export function renderProvenance(): void {
     const frozen = toBool(pick(p.model, 'encoder_frozen', 'frozen', 'is_frozen'));
     if (frozen !== null) {
       dl.appendChild(h('dt', { text: '编码器冻结' }));
-      dl.appendChild(h('dd', null, h('span', { class: 'chip ' + (frozen ? 'chip--ok' : 'chip--warn'), text: frozen ? '是' : '否' })));
+      dl.appendChild(h('dd', null, h('span', { class: `chip ${frozen ? 'chip--ok' : 'chip--warn'}`, text: frozen ? '是' : '否' })));
     }
     const frozenParams = num(pick(p.model, 'frozen_params', 'frozen_parameters'));
     const trainable = num(pick(p.model, 'trainable_params', 'trainable_parameters'));
@@ -130,7 +130,7 @@ export function renderProvenance(): void {
         const value = toBool(checks[key]);
         dl2.appendChild(h('dt', { text: key }));
         dl2.appendChild(h('dd', null, h('span', {
-          class: 'chip ' + (value === true ? 'chip--ok' : value === false ? 'chip--err' : 'chip--muted'),
+          class: `chip ${value === true ? 'chip--ok' : value === false ? 'chip--err' : 'chip--muted'}`,
           text: value === true ? '通过' : value === false ? '未通过' : String(checks[key]),
         })));
       }
@@ -191,7 +191,7 @@ export function renderProvenance(): void {
   }
   cards.push(decisionCard);
 
-  cards.forEach((card) => body.appendChild(card));
+  cards.forEach((card) => { body.appendChild(card); });
 
   rawBox.hidden = false;
   const rawBody = $('#prov-raw-body');

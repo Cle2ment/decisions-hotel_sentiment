@@ -25,6 +25,8 @@
 
 ## 验证
 
+前端 `visualization/src/**/*.ts` 使用 `visualization/biome.json` 的 Biome `recommended` 规则；`suspicious/noPrototypeBuiltins` 关闭，因为项目 target/lib 为 ES2020，现有 4 处 `Object.prototype.hasOwnProperty.call` 是该目标下的安全写法，而规则唯一修复是 ES2022 的 `Object.hasOwn`。前端检查命令：`npm run lint`、`npm run typecheck`、`npm run check`。
+
 在 `code/` 下按改动范围执行：
 
 ```bash

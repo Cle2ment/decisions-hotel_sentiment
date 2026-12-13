@@ -82,7 +82,7 @@ let failures = 0;
 function eq(name: string, actual: unknown, expected: unknown): void {
   if (actual !== expected) {
     failures += 1;
-    console.error('FAIL ' + name + '：期望 ' + String(expected) + '，实际 ' + String(actual));
+    console.error(`FAIL ${name}：期望 ${String(expected)}，实际 ${String(actual)}`);
   }
 }
 
@@ -227,7 +227,7 @@ eq('score.empty.confusion', scEmpty.confusion.fp, null);
 eq('score.empty.errors', scEmpty.errors.length, 0);
 
 if (failures > 0) {
-  throw new Error('归一化自检失败：' + failures + ' 项断言未通过');
+  throw new Error(`归一化自检失败：${failures} 项断言未通过`);
 }
 console.log('状态、计时和摘要归一化自检通过（中断终态、真实 worker 结构、旧字段形状与空回退）。');
 console.log('答案预检与评分结果解析自检通过（BOM 与额外列、缺列、重复 id、契约字段、FP/FN 归类与空回退）。');

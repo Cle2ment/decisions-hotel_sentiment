@@ -62,7 +62,7 @@ export function normalizeRow(raw: unknown, index: number): Prediction {
 
   return {
     index: index,
-    id: id === null ? '#' + (index + 1) : id,
+    id: id === null ? `#${index + 1}` : id,
     review: review,
     label: label,
     pred: pred,
@@ -117,7 +117,7 @@ async function fetchAllPredictions(): Promise<{ rows: unknown[]; total: number |
   let total: number | null = null;
   let offset = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const url = API.predictions + '?limit=' + PAGE_HINT + '&offset=' + offset;
+    const url = `${API.predictions}?limit=${PAGE_HINT}&offset=${offset}`;
     const data = await request(url);
     const chunk = extractPredictionPage(data, offset);
     for (let i = 0; i < chunk.rows.length; i++) collected.push(chunk.rows[i]);
@@ -186,7 +186,7 @@ function compareNum(a: number | null, b: number | null, desc: boolean): number {
 function applyFilters(): Prediction[] {
   const f = state.predictions.filters;
   const q = f.q.trim().toLowerCase();
-  const linkTest = activeLink && activeLink.test ? activeLink.test : null;
+  const linkTest = activeLink?.test ? activeLink.test : null;
   let rows = state.predictions.rows;
 
   if (q) {
@@ -288,7 +288,7 @@ function renderLinkBar(): void {
   if (!activeLink) { bar.hidden = true; return; }
   bar.hidden = false;
   bar.appendChild(h('span', { class: 'linkbar__tag', text: '图表筛选' }));
-  bar.appendChild(h('span', { class: 'linkbar__text', text: activeLink.source + ' · ' + activeLink.label }));
+  bar.appendChild(h('span', { class: 'linkbar__text', text: `${activeLink.source} · ${activeLink.label}` }));
   bar.appendChild(h('button', {
     class: 'btn btn--ghost btn--sm',
     type: 'button',
@@ -301,7 +301,7 @@ function renderLinkBar(): void {
 function scrollToTable(): void {
   const section = document.getElementById('predictions');
   if (section) {
-    const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const reduce = !!(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
   const bar = $('#pred-linkbar');
@@ -378,7 +378,7 @@ export function renderPredictions(): void {
       kind: 'error',
       title: '预测明细加载失败',
       message: p.error.message,
-      detail: p.error.status ? 'HTTP ' + p.error.status : '',
+      detail: p.error.status ? `HTTP ${p.error.status}` : '',
       retry: loadPredictions,
     });
     return;
@@ -432,7 +432,7 @@ export function renderPredictions(): void {
   pageRows.forEach((row) => {
     const snippet = buildSnippet(row.review, query);
     const tr = h('tr', {
-      class: 'row' + (row.correct === false ? ' row--wrong' : ''),
+      class: `row${row.correct === false ? ' row--wrong' : ''}`,
       dataset: { index: String(row.index) },
     });
 
@@ -440,7 +440,7 @@ export function renderPredictions(): void {
       type: 'button',
       class: 'row-open',
       text: row.id,
-      'aria-label': '查看 ' + row.id + ' 的完整评论与错误信息',
+      'aria-label': `查看 ${row.id} 的完整评论与错误信息`,
     });
     tr.appendChild(h('td', { class: 'c-id' }, idBtn));
 
@@ -478,13 +478,13 @@ export function renderPredictions(): void {
   pager.hidden = false;
 
   const totalText = p.total !== null && p.total !== p.rows.length
-    ? '（后端声明总数 ' + fmtInt(p.total) + '）'
+    ? `（后端声明总数 ${fmtInt(p.total)}）`
     : '';
   const countEl = $('#pred-count');
   countEl.textContent = '筛选后 ' + fmtInt(view.length) + ' 条 / 共 ' + fmtInt(p.rows.length) + ' 条' + totalText +
     '，显示第 ' + fmtInt(start + 1) + '–' + fmtInt(start + pageRows.length) + ' 条';
 
-  $('#pred-page').textContent = p.page + ' / ' + totalPages;
+  $('#pred-page').textContent = `${p.page} / ${totalPages}`;
   $<HTMLButtonElement>('#pred-prev').disabled = p.page <= 1;
   $<HTMLButtonElement>('#pred-next').disabled = p.page >= totalPages;
 }
@@ -529,7 +529,7 @@ export function stepDetail(delta: number): void {
 
 function renderDetail(row: Prediction, pos: number, total: number): void {
   $('#detail-title').textContent = row.id;
-  $('#detail-pos').textContent = (pos + 1) + ' / ' + total;
+  $('#detail-pos').textContent = `${pos + 1} / ${total}`;
   $<HTMLButtonElement>('#detail-prev').disabled = pos <= 0;
   $<HTMLButtonElement>('#detail-next').disabled = pos >= total - 1;
 
@@ -537,8 +537,8 @@ function renderDetail(row: Prediction, pos: number, total: number): void {
   clear(body);
 
   const chips = h('div', { class: 'detail-chips' });
-  chips.appendChild(h('span', { class: 'chip chip--muted', text: '真实 ' + row.label.text }));
-  chips.appendChild(h('span', { class: 'chip chip--muted', text: '预测 ' + row.pred.text }));
+  chips.appendChild(h('span', { class: 'chip chip--muted', text: `真实 ${row.label.text}` }));
+  chips.appendChild(h('span', { class: 'chip chip--muted', text: `预测 ${row.pred.text}` }));
   chips.appendChild(resultChip(row));
   if (row.slice) chips.appendChild(h('span', { class: 'chip chip--muted', text: SLICE_NAMES[row.slice] || row.slice }));
   body.appendChild(chips);
@@ -554,19 +554,19 @@ function renderDetail(row: Prediction, pos: number, total: number): void {
     const bar = h('div', { class: 'probbar' });
     const track = h('div', { class: 'probbar__track' });
     const fill = h('span', { class: 'probbar__fill' });
-    fill.style.width = (Math.max(0, Math.min(1, row.probPos)) * 100).toFixed(2) + '%';
+    fill.style.width = `${(Math.max(0, Math.min(1, row.probPos)) * 100).toFixed(2)}%`;
     track.appendChild(fill);
     const threshold = state.overview ? state.overview.threshold : null;
     if (threshold !== null && threshold > 0 && threshold < 1) {
       const tick = h('span', { class: 'probbar__tick' });
-      tick.style.left = (threshold * 100).toFixed(2) + '%';
-      tick.title = '判定阈值 ' + threshold;
+      tick.style.left = `${(threshold * 100).toFixed(2)}%`;
+      tick.title = `判定阈值 ${threshold}`;
       track.appendChild(tick);
     }
     bar.appendChild(track);
     bar.appendChild(h('div', { class: 'probbar__legend' },
-      h('span', { text: 'p(正向) = ' + fmt4(row.probPos) }),
-      h('span', { text: 'p(负向) = ' + fmt4(row.probNeg) })));
+      h('span', { text: `p(正向) = ${fmt4(row.probPos)}` }),
+      h('span', { text: `p(负向) = ${fmt4(row.probNeg)}` })));
     probBox.appendChild(bar);
     body.appendChild(probBox);
   }
@@ -576,8 +576,8 @@ function renderDetail(row: Prediction, pos: number, total: number): void {
   appendKv(dl, '预测标签', row.pred.text);
   appendKv(dl, '置信度', row.conf === null ? null : fmt4(row.conf), 'is-num');
   appendKv(dl, '正类概率', row.probPos === null ? null : fmt4(row.probPos), 'is-num');
-  appendKv(dl, '延迟', row.latency === null ? null : fmtMs(row.latency) + ' ms', 'is-num');
-  appendKv(dl, '评论长度', row.reviewLength === null ? null : fmtInt(row.reviewLength) + ' 字符', 'is-num');
+  appendKv(dl, '延迟', row.latency === null ? null : `${fmtMs(row.latency)} ms`, 'is-num');
+  appendKv(dl, '评论长度', row.reviewLength === null ? null : `${fmtInt(row.reviewLength)} 字符`, 'is-num');
   appendKv(dl, '语言切片', row.slice ? (SLICE_NAMES[row.slice] || row.slice) : null);
   appendKv(dl, '否定标记', row.negation === null ? null : (row.negation ? '命中' : '未命中'));
   appendKv(dl, '转折标记', row.contrast === null ? null : (row.contrast ? '命中' : '未命中'));
