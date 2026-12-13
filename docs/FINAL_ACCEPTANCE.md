@@ -155,18 +155,32 @@ uv run ty check src tests
 
 ## 7. 本次验收记录（2026-12-13）
 
-命令：
+当前封版已切换为 `sample_extend 全量混合 + confidence_fallback + direction-preserving isotonic`。以下验收使用该封版资产。
+
+样例验收命令：
 
 ```powershell
 Set-Location code
-uv run python scripts/final_check.py --input ../data/sample/input.csv --repeat 3 --device cuda --cuda-graph --port 18766
+uv run python scripts/final_check.py --input ../data/sample/input.csv --repeat 2 --device cuda --cuda-graph
 ```
 
-结果：**验收通过**。输入 10 行，空评论 0；三次 `id/pred_label/confidence` 一致，格式检查通过，输出 ID 与输入逐字一致。
+结果：**验收通过**。输入 10 行，空评论 0；两次 `id/pred_label/confidence` 一致，格式检查通过，输出 ID 与输入逐字一致；参考答案 Accuracy 0.8、Macro-F1 0.8。
 
-- 服务启动总耗时 12.18s：模型加载 5.12s、预热 1.4987s、CUDA Graph 捕获 0.571s。
-- 三次 `avg_inference_ms`：13.99 / 13.65 / 13.49 ms，均值 13.71 ms。
-- 三次总墙钟：1.3168 / 1.2564 / 1.2902s。
-- 证据目录：`artifacts/final_acceptance/20261213-170447/`（含 `summary.json`、`summary.txt`、三次 CSV/meta、服务与格式检查日志）。
-- 脚本启动的服务已清理，端口 18766 无遗留监听进程。
+- 服务启动总耗时 15.77s：模型加载 7.603s、预热 1.6283s、CUDA Graph 捕获 0.7154s。
+- 两次 `avg_inference_ms`：15.28 / 13.72 ms，均值 14.5 ms；P50 均值 13.287 ms，P95 均值 20.876 ms。
+- 证据目录：`artifacts/final_acceptance/20261213-234541/`。
+
+120 条压力验收命令：
+
+```powershell
+uv run python scripts/final_check.py --input ../artifacts/final_dry_run/stress_input_120.csv --repeat 2 --device cuda --cuda-graph
+```
+
+结果：**验收通过**。输入 120 行，空评论 0；两次 `id/pred_label/confidence` 一致，格式检查通过，输出 ID 与输入逐字一致。
+
+- 服务启动总耗时 15.27s：模型加载 7.319s、预热 1.7053s、CUDA Graph 捕获 0.7295s。
+- 两次 `avg_inference_ms`：12.16 / 12.87 ms，均值 12.515 ms；P50 均值 12.367 ms，P95 均值 13.686 ms。
+- 证据目录：`artifacts/final_acceptance/20261213-234638/`。
+
+两次验收均由脚本启动并清理服务，默认端口 8766 无遗留监听进程。
 

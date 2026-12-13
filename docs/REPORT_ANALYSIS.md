@@ -1,5 +1,7 @@
 # 报告统计与图表分析（REPORT_ANALYSIS）
 
+> 2026-12-13 更新：本文全部统计数字基于**上一封版** `J_rotation6 + confidence_fallback + direction-preserving isotonic`。当前封版已切换为 `sample_extend 全量混合`，其指标见 `README.md`、`artifacts/final/laya/fusion_summary.json`；若报告需要当前封版数字，应重新运行统计脚本生成。
+
 本文概括最终报告所依据的全部统计数字，并说明报告图表的 nature-figure QA 流程。
 所有数字均由脚本直接生成，与 `artifacts/report_assets/stats/report_stats.json`、
 `artifacts/report_assets/stats/*.csv` 及

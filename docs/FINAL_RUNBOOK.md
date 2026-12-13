@@ -161,7 +161,7 @@ uv run python scripts/evaluate_sample.py --topic 1 --check-only --input ../artif
 
 注意：batch=2 的 CSV 中每行记录的是所属批次总耗时，因此中位数看起来约为 batch=1 的两倍；它不代表单条真实耗时减半。正式计时口径未明确前，优先使用 batch=1。
 
-当前封版（CUDA Graph，10 条样例）最近一次验收为 3 次 `id/pred_label/confidence` 一致、格式与 ID 校验通过，`avg_inference_ms` 均值 13.71 ms；证据见 `artifacts/final_acceptance/20261213-170447/`。
+当前封版（sample_extend 全量混合，CUDA Graph，10 条样例）最近一次验收为 2 次 `id/pred_label/confidence` 一致、格式与 ID 校验通过，`avg_inference_ms` 均值 14.5 ms；120 条压力输入均值 12.5 ms。证据见 `artifacts/final_acceptance/20261213-234541/` 与 `artifacts/final_acceptance/20261213-234638/`。
 
 ## 9. 代码质量检查
 
@@ -174,7 +174,7 @@ uv run --locked ty check src tests
 uv lock --check
 ```
 
-本次结果为 **665 passed, 2 skipped**，Ruff、ty 和锁文件检查均通过。
+本次结果为 **674 passed, 2 skipped**，Ruff、ty 和锁文件检查均通过。
 
 ## 10. 正式最终测试前的最后检查
 

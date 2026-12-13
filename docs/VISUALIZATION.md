@@ -92,8 +92,8 @@ npm run build
 
 ## 已完成的验收
 
-- 全量测试：**665 passed, 2 skipped**；`ruff check .` 与 `ty check src tests` 均通过。
-- 最近一次最终测试验收（2026-12-13，3 次）：`id/pred_label/confidence` 逐行一致，格式检查与 ID 逐字校验通过；`avg_inference_ms` 为 13.99 / 13.65 / 13.49 ms（均值 13.71 ms）。证据：`artifacts/final_acceptance/20261213-170447/`。
+- 全量测试：**674 passed, 2 skipped**；`ruff check .` 与 `ty check src tests` 均通过。
+- 最近一次最终测试验收（2026-12-13，sample_extend 全量混合封版，2 次）：`id/pred_label/confidence` 逐行一致，格式检查与 ID 逐字校验通过；`avg_inference_ms` 为 15.28 / 13.72 ms（均值 14.5 ms）。120 条压力验收均值 12.5 ms。证据：`artifacts/final_acceptance/20261213-234541/`、`artifacts/final_acceptance/20261213-234638/`。
 - UI 代理上传、轮询、状态返回和三种产物下载均通过。
 - 浏览器实际渲染与样例运行通过，页面正确显示 `model_reused=是（常驻服务已加载模型）`。
 - TypeScript `typecheck`、归一化自检和 esbuild 构建均通过，预构建 `app.js` 约 200.9 KB。

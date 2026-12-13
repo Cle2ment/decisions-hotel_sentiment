@@ -2,9 +2,11 @@
 
 本文汇总在最终模型之外做过的优化尝试、外部数据审计与结论。所有实验均只用 train/validation 做选择，未用 test 调参；未采纳的改动都没有进入 master。实验脚本与完整报告见分支 `experiment/hotel-data-audit`。
 
-## 当前基线（未改变）
+> 2026-12-13 更新：当前封版已切换为 `sample_extend 全量混合 + confidence_fallback + direction-preserving isotonic`（高难样本优先）。本文以下“当前基线”与全部指标均指**上一封版** `J_rotation6`，保留作为对照；当前封版指标见 `README.md`、`docs/FINAL_ACCEPTANCE.md` 与 `artifacts/final/laya/fusion_summary.json`。
 
-最终模型：`J_rotation6 + confidence_fallback + direction-preserving isotonic`，冻结 Laya 编码器、只训练决策头。
+## 上一封版基线（2026-12-13 前）
+
+上一封版模型：`J_rotation6 + confidence_fallback + direction-preserving isotonic`，冻结 Laya 编码器、只训练决策头。
 
 | 指标 | 内部 test（776 条） |
 |---|---|
@@ -13,7 +15,7 @@
 | 负类召回 | 0.8197 |
 | 正类召回 | 0.9586 |
 | ECE（15 箱） | 0.0162 |
-| 单条均值耗时 | 18.9 ms（eager 历史值；当前 CUDA Graph 验收均值 13.71 ms） |
+| 单条均值耗时 | 18.9 ms（eager 历史值；上一封版 CUDA Graph 验收均值 13.71 ms） |
 
 错误结构：44 个假阳性、22 个假阴性，主要集中在“含肯定点的混合负评”。
 

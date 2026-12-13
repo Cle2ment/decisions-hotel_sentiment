@@ -66,24 +66,25 @@ uv run --locked ruff check .
 uv run --locked ty check src tests
 ```
 
-完整的训练与复验步骤见 [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md)，正式最终测试演练见 [docs/FINAL_RUNBOOK.md](docs/FINAL_RUNBOOK.md)。本机 120 条压力演练的 batch=1 平均耗时为 17.10～17.42 ms，格式与重复预测检查均通过。优化尝试与负结果汇总见 [docs/OPTIMIZATION_REVIEW.md](docs/OPTIMIZATION_REVIEW.md)。本地可视化分析与最终测试工作台的使用方式见 [docs/VISUALIZATION.md](docs/VISUALIZATION.md)；工作台支持预测完成后上传答案 CSV，现场计算 Accuracy、Macro-F1、两类召回、15 箱 ECE、单条耗时与错例。
+完整的训练与复验步骤见 [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md)，正式最终测试演练见 [docs/FINAL_RUNBOOK.md](docs/FINAL_RUNBOOK.md)。本机 120 条压力演练的 batch=1 平均耗时为 12.16～12.87 ms，格式与重复预测检查均通过。优化尝试与负结果汇总见 [docs/OPTIMIZATION_REVIEW.md](docs/OPTIMIZATION_REVIEW.md)。本地可视化分析与最终测试工作台的使用方式见 [docs/VISUALIZATION.md](docs/VISUALIZATION.md)；工作台支持预测完成后上传答案 CSV，现场计算 Accuracy、Macro-F1、两类召回、15 箱 ECE、单条耗时与错例。
 
 ## 最终冻结结果
 
-最终模型为 `J_rotation6 + confidence_fallback + direction-preserving isotonic`：训练时随机轮换选项顺序，推理时合并为一次 batch=2 前向并平均两种顺序的概率。当 Laya 置信度低于 0.9 时，由已冻结的 TF-IDF Logistic 决策头提供预测；其余样本使用 Laya。决策阈值保持默认 0.5，双顺序联合校准温度为 1.071359。最后只校准预测类别的置信度并强制不低于 0.5，因此预测标签不会被校准改变。模型选择与校准器拟合仅使用 train/validation；内部 test 用于最终评估，正式最终测试前不再以 test 调参。BF16 与 TF32 均未采用。
+当前封版为 `sample_extend 全量混合 + confidence_fallback + direction-preserving isotonic`：训练集为原 train 6,213 条加 `data/sample_extend/train.csv` 1,917 条，共 8,129 条有效训练样本；validation/test 保持原划分不动。训练时随机轮换选项顺序，推理时合并为一次 batch=2 前向并平均两种顺序的概率。当 Laya 置信度低于 0.9 时，由同批重训的 TF-IDF Logistic 决策头提供预测；其余样本使用 Laya。决策阈值保持默认 0.5，双顺序联合校准温度为 1.014603。最后只校准预测类别的置信度并强制不低于 0.5，因此预测标签不会被校准改变。模型参数训练与校准器拟合只使用 train/validation；内部 test 只用于最终评估。封版选择按高难样本优先口径进行，`data/sample/` 与 `sample_extend/test` 只作难度代理和诊断，不参与训练或参数拟合。
 
-`artifacts/final/laya/` 为当前封版；未融合 J 保存在 `artifacts/final/laya_j/`。旧 E_extended 与中间优化目录已在项目清理中删除，需要时可按实验分支重建。其他 seed 的结果仍有波动，最终按 validation Macro-F1 选择，未采用不稳定的阈值微调。
+采用这个封版的理由是高难样本优先：教师 sample 从 7/10 提升到 8/10，`sample_extend/test` 的 Hard 子集 Macro-F1 从 0.6621 提升到 0.7043、Medium 从 0.8077 提升到 0.8723。代价是原分布 validation Macro-F1 从 0.9089 降到 0.8949、内部 test 从 0.8988 降到 0.8932。上一封版完整归档在 `artifacts/archive/final_before_sample_extend_20261213/`，可随时回退。
 
 | 模型 | 划分 | Accuracy | Macro-F1 | ECE15 | 平均单条耗时 |
 |---|---|---:|---:|---:|---:|
 | TF-IDF(1,3) + Logistic C=4 | validation | 0.9125 | 0.8965 | 0.0721 | 0.437 ms（CPU） |
-| Laya + confidence fallback（校准前） | validation | 0.9228 | 0.9089 | 0.0277 | 19.1 ms（GPU） |
-| Laya + direction-preserving isotonic（校准折外验证） | validation OOF | 0.9228 | 0.9089 | 0.0227 | — |
+| 当前封版 | validation | 0.9112 | 0.8949 | 0.0096 | 28.4 ms（eager） |
 | TF-IDF(1,3) + Logistic C=4 | test | 0.9111 | 0.8943 | 0.0656 | 0.450 ms（CPU） |
-| Laya + confidence fallback + direction-preserving isotonic | test | 0.9149 | **0.8988** | **0.0162** | 18.9 ms（GPU） |
+| 当前封版 | test | 0.9098 | 0.8932 | 0.0219 | 28.1 ms（eager） |
+| 当前封版 | sample（10 条） | 0.8000 | 0.8000 | 0.2700 | 15.3 ms（CUDA Graph） |
+| 当前封版 | sample_extend/test | 0.8686 | 0.8324 | 0.0447 | 27.3 ms（eager） |
 
-最终模型的 test Macro-F1 比优化基线高 0.0045，比未融合 J 高 0.0247，比旧 E_extended 高 0.0279；ECE 比基线低 0.0494，并低于目标 0.0191。合并前向使平均耗时由 31.0 ms 降至 18.9 ms，降低约 39%；启用 CUDA Graph 后，最近一次最终测试验收（10 条样例）均值 13.71 ms。两种模型的硬件不同，耗时不作直接高低判断。
+启用 CUDA Graph 后，10 条样例验收的 `avg_inference_ms` 为 15.28 / 13.72 ms（均值 14.5 ms）；120 条压力输入为 12.16 / 12.87 ms（均值 12.5 ms）。两种模型的硬件与机器负载不同，耗时不作直接高低判断。
 
-最终产物位于 `artifacts/final/laya/`、`artifacts/final/baseline/`、`artifacts/final/analysis_validation/` 和 `artifacts/final/figures/`。当前代码已通过 665 项测试（2 项跳过）、Ruff、ty、编码器训练前后指纹一致性检查和离线预测复跑一致性检查。
+最终产物位于 `artifacts/final/laya/`、`artifacts/final/baseline/`、`artifacts/final/analysis_validation/` 和 `artifacts/final/figures/`。当前代码已通过全量测试、Ruff、ty、编码器训练前后指纹一致性检查和离线预测复跑一致性检查。
 
 离线预测输出为课题一提交格式（`id,pred_label,confidence,latency_ms` + `<output>.meta.json`）。同一输入与配置复跑时 `id/pred_label/confidence` 逐行一致；`latency_ms` 与 meta 中的耗时字段是真实测量（含首条 CUDA 预热），跨复跑不逐字节复现，也不以固定 SHA-256 作为验收口径。
