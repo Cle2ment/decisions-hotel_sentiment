@@ -63,6 +63,7 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 # --- 路径与模块导入（全部基于 __file__，不依赖当前工作目录） ----------------------
 
@@ -94,10 +95,13 @@ except ImportError as exc:  # pragma: no cover - 仅在仓库结构被破坏时�
 # 局部作用域导入的 Request 会被误判为必填 query 参数（422 missing query request）。
 # starlette 随 fastapi 安装；缺失时置 None（纯函数/测试环境），create_app 内
 # 会先因 fastapi 缺失给出可读错误，不会走到路由定义。
-try:
+if TYPE_CHECKING:
     from starlette.requests import Request as StarletteRequest
-except ImportError:  # pragma: no cover - fastapi 未安装的纯函数/测试环境
-    StarletteRequest = None
+else:
+    try:
+        from starlette.requests import Request as StarletteRequest
+    except ImportError:  # pragma: no cover - fastapi 未安装的纯函数/测试环境
+        StarletteRequest = None
 
 # --- 常量 --------------------------------------------------------------------------
 
@@ -193,7 +197,9 @@ def parse_upload_payload(payload) -> dict:
     返回 ``{"filename", "content", "mode"}``；非法输入抛 ``ValueError``（可读中文）。
     """
     if not isinstance(payload, dict):
-        raise ValueError("请求体必须是 JSON 对象（{filename, content, mode}）")
+        raise ValueError(  # noqa: TRY004 - 路由统一转 400，保持 ValueError 语义
+            "请求体必须是 JSON 对象（{filename, content, mode}）"
+        )
     missing = [k for k in ("filename", "content", "mode") if k not in payload]
     if missing:
         raise ValueError(f"缺少字段 {missing}，需要 {{filename, content, mode}}")
@@ -222,7 +228,9 @@ def parse_score_payload(payload) -> dict:
     也不接受任何客户端路径字段。
     """
     if not isinstance(payload, dict):
-        raise ValueError("请求体必须是 JSON 对象（{filename, content}）")
+        raise ValueError(  # noqa: TRY004 - 路由统一转 400，保持 ValueError 语义
+            "请求体必须是 JSON 对象（{filename, content}）"
+        )
     missing = [k for k in ("filename", "content") if k not in payload]
     if missing:
         raise ValueError(f"缺少字段 {missing}，需要 {{filename, content}}")
@@ -366,7 +374,7 @@ def call_worker(
     except urllib.error.HTTPError as exc:
         try:
             detail = exc.read()[:500].decode("utf-8", "replace")
-        except Exception:
+        except Exception:  # noqa: BLE001 - 尽力读取错误正文，不能影响主异常
             detail = ""
         raise WorkerCallError(
             f"推理服务返回 HTTP {exc.code}：{detail or exc.reason}"
@@ -554,7 +562,7 @@ def execute_run(
         update_run_state(
             run_dir, status="failed", error=str(exc), finished_at=_now_iso()
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - 运行线程边界：任何异常都要落为 failed
         update_run_state(
             run_dir,
             status="failed",
@@ -589,10 +597,8 @@ def status_payload(run_dir: str | Path) -> dict | None:
     }
     payload["status_url"] = f"/api/runs/{run_id}"
     if state.get("status") == "running" and state.get("started_at"):
-        started = datetime.fromisoformat(state["started_at"])
-        payload["elapsed_sec"] = round(
-            (datetime.now().astimezone() - started).total_seconds(), 3
-        )
+        started_ts = datetime.fromisoformat(state["started_at"]).timestamp()
+        payload["elapsed_sec"] = round(time.time() - started_ts, 3)
     return payload
 
 
@@ -798,7 +804,7 @@ def create_app():
     async def api_create_run(request: StarletteRequest):
         try:
             payload = await request.json()
-        except Exception:
+        except (ValueError, UnicodeError):
             return err(400, "请求体必须是合法 JSON：{filename, content, mode}")
         try:
             upload = parse_upload_payload(payload)
@@ -898,7 +904,7 @@ def create_app():
         """
         try:
             payload = await request.json()
-        except Exception:
+        except (ValueError, UnicodeError):
             return err(400, "请求体必须是合法 JSON：{filename, content}")
         try:
             req = parse_score_payload(payload)
