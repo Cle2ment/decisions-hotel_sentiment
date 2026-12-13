@@ -137,7 +137,7 @@ uv run python scripts/analyze_errors.py --predictions ../artifacts/runs/manual/e
 
 应生成 `slice_metrics.json`、`slice_predictions.csv` 和 `failure_cases.csv`。这些分片是规则候选，失败原因仍需人工复核，不能把字符串命中当作人工标注结论。
 
-最终冻结参考值（2026-12-13 起为 sample_extend 全量混合封版）：validation Macro-F1 约 0.8949、ECE 约 0.0096；test Macro-F1 约 0.8932、ECE 约 0.0219；教师 sample 8/10。该封版按高难样本优先采用，validation/test 低于上一封版；上一封版归档在 `artifacts/archive/final_before_sample_extend_20261213/`。
+最终冻结参考值（2026-12-13 起为 sample_extend 全量混合封版）：validation Macro-F1 约 0.8949、ECE 约 0.0096；test Macro-F1 约 0.8932、ECE 约 0.0219；最终测试 sample 8/10。该封版按高难样本优先采用，validation/test 低于上一封版；上一封版归档在 `artifacts/archive/final_before_sample_extend_20261213/`。
 
 ### 候选矩阵的暂停与恢复
 

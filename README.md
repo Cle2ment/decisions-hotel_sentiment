@@ -72,7 +72,7 @@ uv run --locked ty check src tests
 
 当前封版为 `sample_extend 全量混合 + confidence_fallback + direction-preserving isotonic`：训练集为原 train 6,213 条加 `data/sample_extend/train.csv` 1,917 条，共 8,129 条有效训练样本；validation/test 保持原划分不动。训练时随机轮换选项顺序，推理时合并为一次 batch=2 前向并平均两种顺序的概率。当 Laya 置信度低于 0.9 时，由同批重训的 TF-IDF Logistic 决策头提供预测；其余样本使用 Laya。决策阈值保持默认 0.5，双顺序联合校准温度为 1.014603。最后只校准预测类别的置信度并强制不低于 0.5，因此预测标签不会被校准改变。模型参数训练与校准器拟合只使用 train/validation；内部 test 只用于最终评估。封版选择按高难样本优先口径进行，`data/sample/` 与 `sample_extend/test` 只作难度代理和诊断，不参与训练或参数拟合。
 
-采用这个封版的理由是高难样本优先：教师 sample 从 7/10 提升到 8/10，`sample_extend/test` 的 Hard 子集 Macro-F1 从 0.6621 提升到 0.7043、Medium 从 0.8077 提升到 0.8723。代价是原分布 validation Macro-F1 从 0.9089 降到 0.8949、内部 test 从 0.8988 降到 0.8932。上一封版完整归档在 `artifacts/archive/final_before_sample_extend_20261213/`，可随时回退。
+采用这个封版的理由是高难样本优先：最终测试 sample 从 7/10 提升到 8/10，`sample_extend/test` 的 Hard 子集 Macro-F1 从 0.6621 提升到 0.7043、Medium 从 0.8077 提升到 0.8723。代价是原分布 validation Macro-F1 从 0.9089 降到 0.8949、内部 test 从 0.8988 降到 0.8932。上一封版完整归档在 `artifacts/archive/final_before_sample_extend_20261213/`，可随时回退。
 
 | 模型 | 划分 | Accuracy | Macro-F1 | ECE15 | 平均单条耗时 |
 |---|---|---:|---:|---:|---:|

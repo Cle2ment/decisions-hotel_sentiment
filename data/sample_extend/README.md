@@ -119,7 +119,7 @@ uv run python scripts/train_laya.py \
     --micro-batch 1 --grad-accum 32 --shuffle-options --device cuda
 ```
 
-验证集固定为原始 `artifacts/data/validation.csv`。常规候选仍应以“validation 与内部 test 不明显退化、困难集同时提升”为准；本次封版是一个**明确的高难优先例外**：validation Macro-F1 从 0.9089 降到 0.8949、test 从 0.8988 降到 0.8932，但教师 sample 从 7/10 提升到 8/10，扩展集 Hard/Medium 明显提升，因此按最终测试难度与 sample 同级的假设采用。`sample_extend/test.csv` 仍不能用来单独选择模型。
+验证集固定为原始 `artifacts/data/validation.csv`。常规候选仍应以“validation 与内部 test 不明显退化、困难集同时提升”为准；本次封版是一个**明确的高难优先例外**：validation Macro-F1 从 0.9089 降到 0.8949、test 从 0.8988 降到 0.8932，但最终测试 sample 从 7/10 提升到 8/10，扩展集 Hard/Medium 明显提升，因此按最终测试难度与 sample 同级的假设采用。`sample_extend/test.csv` 仍不能用来单独选择模型。
 
 采用后的封版资产在 `artifacts/final/`，上一封版归档在
 `artifacts/archive/final_before_sample_extend_20261213/`；候选训练与评测明细在
