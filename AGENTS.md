@@ -51,6 +51,9 @@
 
 ## 验证与提交
 
+- 分支与合并严格按 `CONTRIBUTING.md`：`experiment/*`、`fix/*`、`docs/*` 推送后通过 `gh pr create` 建 PR，经检查和 PR 合并 `master`；不直接向 `master` 推送，也不用本地 `git merge --ff-only` 绕过 PR。
+- 行为准则见 `CODE_OF_CONDUCT.md`。
+
 在 `code/` 下按改动范围运行：
 
 ```bash
