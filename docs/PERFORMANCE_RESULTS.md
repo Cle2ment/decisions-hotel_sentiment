@@ -2,6 +2,8 @@
 
 本阶段按 `docs/PERFORMANCE_PROTOCOL.md` 完成路线 A、前端增量及路线 B 限时验证。最终只采纳路线 A，路线 B 未通过验收，不整合。
 
+> 下文为当时基准；当前封版的 PK 验收耗时与一致性见 [PK_ACCEPTANCE.md](PK_ACCEPTANCE.md) 第 7 节。
+
 ## 路线 A：CUDA Graph 分桶（采纳）
 
 实现：`code/src/cuda_graph.py`、`predict.py` 的可选 replay 入口、常驻服务的 `--cuda-graph` 启动参数。默认冷启动行为不变；捕获失败、N≠2 或超出桶范围时回退 eager。
@@ -12,7 +14,7 @@
 - forward 中位耗时：**23.93 → 9.30 ms（-61.2%）**；P95：**36.15 → 10.46 ms（-71.1%）**。
 - row_total（batch=2 墙钟）：eager 1.42/1.06/1.19s → graph 0.65/0.62/0.62s，约 **-45%～-56%**。
 - 启动捕获：0.53–0.72s，逐桶记录；首次请求不触发捕获。
-- 全量回归：**527 passed**；Ruff 与 ty 全部通过。
+- 全量回归：**637 passed, 2 skipped**；Ruff 与 ty 全部通过。
 
 实现过程中修复了短批次 pad 区未整块覆写的问题，并加入回归测试，防止上一批 token 残留导致静默错误。
 

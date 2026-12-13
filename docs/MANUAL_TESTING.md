@@ -149,7 +149,7 @@ $env:TRANSFORMERS_OFFLINE = '1'
 uv run python scripts/run_laya_candidates.py --device cuda --resume
 ```
 
-`--resume` 跳过五类产物齐全的候选，并清理后重跑不完整目录；每个候选完成后都会更新 `runner_manifest.json`。本机本次停止边界和后续命令保存在 `artifacts/runs/laya_candidates/RESUME.md`，该文件属于本地产物，不进入 Git。
+`--resume` 跳过五类产物齐全的候选，并清理后重跑不完整目录；每个候选完成后都会更新 `runner_manifest.json`。旧的候选目录已在项目清理中删除；需要复现时按上面的命令重新生成，候选产物属于本地产物，不进入 Git。
 
 ## 5. 手动输入并验证完全离线预测（提交格式）
 

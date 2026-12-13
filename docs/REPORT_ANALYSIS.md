@@ -211,12 +211,12 @@ uv run python scripts/analyze_error_mechanism.py --device cuda
 验证（在 `code/` 下）：
 
 ```bash
-uv run pytest -q          # 621 passed, 2 skipped
+uv run pytest -q          # 637 passed, 2 skipped
 uv run ruff check .       # All checks passed
 uv run ty check src tests # All checks passed
 ```
 
-产物清单：`artifacts/report_assets/stats/`（JSON + 7 张 CSV + 3×PNG/PDF）、
+产物清单：`artifacts/report_assets/stats/`（JSON + 8 张 CSV + 3×PNG/PDF）、
 `artifacts/report_assets/mechanism/`（summary JSON + cases JSON/CSV +
 PNG/PDF + README）、`artifacts/report_assets/qa/`（4 份对齐 JSON + 3 份
 overlay SVG + 4 份碰撞审计 JSON）。以上均为本地产物，不提交 Git。

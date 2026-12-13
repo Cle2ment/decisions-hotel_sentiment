@@ -1,5 +1,7 @@
 # 性能优化与重构协议
 
+> 状态：已完成。路线 A 采纳，路线 B 否决；结果见 [PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md)。
+
 本阶段只处理推理加速和展示能力，不改变封版模型的预测逻辑、阈值、校准或数据划分。
 
 ## 路线 A：CUDA Graph 分桶

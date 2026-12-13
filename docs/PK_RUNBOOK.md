@@ -1,6 +1,8 @@
 # PK 演练操作手册
 
-本手册用于在本机 Windows + RTX 5070 Ti 上完成一次课题一离线 PK 演练。正式 120 条输入尚未提供，本手册用 10 条样例验证流程，并用复制生成的 120 条压力输入检查吞吐和格式；压力输入不代表正式成绩。
+本手册用于在本机 Windows + RTX 5070 Ti 上完成一次课题一离线 PK 演练。截至 2026-12-13 正式 120 条输入尚未提供，本手册用 10 条样例验证流程，并用复制生成的 120 条压力输入检查吞吐和格式；压力输入不代表正式成绩。
+
+需要浏览器工作台时，在仓库根目录执行 `pwsh -NoProfile -File code/scripts/start_visualization.ps1` 即可同时拉起 8766 推理服务和 8765 界面；本手册保留 CLI 逐步流程用于留痕和排障。
 
 所有命令均在 **PowerShell 7（pwsh）** 中执行。
 
@@ -144,7 +146,7 @@ uv run python scripts/predict.py --topic 1 --input ../artifacts/pk_dry_run/stres
 uv run python scripts/evaluate_sample.py --topic 1 --check-only --input ../artifacts/pk_dry_run/stress_input_120.csv --submissions a=../artifacts/pk_dry_run/stress_120_a.csv b=../artifacts/pk_dry_run/stress_120_b.csv
 ```
 
-本次实测结果：
+历史压力演练结果（优化前基线；当前封版验收见 [PK_ACCEPTANCE.md](PK_ACCEPTANCE.md) 第 7 节）：
 
 | 项目 | 结果 |
 |---|---|
@@ -159,6 +161,8 @@ uv run python scripts/evaluate_sample.py --topic 1 --check-only --input ../artif
 
 注意：batch=2 的 CSV 中每行记录的是所属批次总耗时，因此中位数看起来约为 batch=1 的两倍；它不代表单条真实耗时减半。正式计时口径未明确前，优先使用 batch=1。
 
+当前封版（CUDA Graph，10 条样例）最近一次验收为 3 次 `id/pred_label/confidence` 一致、格式与 ID 校验通过，`avg_inference_ms` 均值 13.71 ms；证据见 `artifacts/pk_acceptance/20261213-170447/`。
+
 ## 9. 代码质量检查
 
 在 `code/` 下执行：
@@ -170,7 +174,7 @@ uv run --locked ty check src tests
 uv lock --check
 ```
 
-本次结果为 **408 tests passed**，Ruff、ty 和锁文件检查均通过。
+本次结果为 **637 passed, 2 skipped**，Ruff、ty 和锁文件检查均通过。
 
 ## 10. 正式 PK 前的最后检查
 

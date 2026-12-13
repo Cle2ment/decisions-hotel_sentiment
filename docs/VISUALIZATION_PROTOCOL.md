@@ -1,5 +1,7 @@
 # 可视化工作台实施协议
 
+> 状态：已实施并验收（2026-12-13）。一键启动与最新验收数字见 [VISUALIZATION.md](VISUALIZATION.md)。
+
 ## 范围
 
 交付一个本地浏览器工作台，兼具结果分析与正式预测操作。正式 PK 仍使用当前封版模型，不改变任何模型、校准、阈值或预测逻辑。
@@ -13,6 +15,7 @@
 - `visualization/server.py`：FastAPI 界面与代理服务，仅监听 `127.0.0.1:8765`，不加载模型。
 - `code/src/inference_service.py`：独立常驻推理服务，仅监听 `127.0.0.1:8766`，启动时加载并预热一次模型，单任务锁。
 - `code/scripts/predict_remote.py`：CLI 客户端，与 UI 调用同一推理服务。
+- `code/scripts/start_visualization.ps1`：一键拉起 worker 与界面服务，复用前校验封版身份。
 - `code/scripts/predict.py`：现有单次冷启动入口，保留用于对照。
 - 预测核心允许传入预加载 agent；默认 CLI 行为必须逐位不变。
 - 前端使用 TypeScript 源码与 esbuild 提前构建，FastAPI 只托管生成的静态 JavaScript；构建与类型检查均在开发/PK 前完成，正式运行不执行 npm、不联网。
@@ -38,7 +41,7 @@
 ## 验收
 
 - 前端 TypeScript 严格类型检查与 esbuild 构建通过；构建产物已生成并纳入封版，正式 PK 不再执行构建。
-- UI 与 CLI 同一输入各运行 3 次，`id/pred_label/confidence` 逐行一致，输出四列和 meta 结构一致。
+- UI 与 CLI 同一输入各运行 3 次，`id/pred_label/confidence` 逐行一致；输出四列固定，meta 的 7 个必需键与计时一致（常驻服务会另附运行诊断字段）。
 - 三次 median `avg_inference_ms` 差异不超过 10%，并报告 P95，不据此调整模型。
 - 输出目录自动创建；错误输入有明确失败信息；下载文件与 worker 原始产物一致。
 - 调试只用样例或 120 条压力输入，不用正式测试集调界面或模型。

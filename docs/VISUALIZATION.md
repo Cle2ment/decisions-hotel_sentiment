@@ -2,9 +2,25 @@
 
 本页面用于结果分析、错误诊断与离线 PK 预测。正式模型、校准和阈值保持封版不变；UI 只是现有预测入口的展示与操作层。
 
-## 启动
+## 启动（一条命令）
 
-在仓库根目录分别打开两个 PowerShell 窗口：
+前提：已执行 `uv sync --locked`，模型、校准器和基线资产已就位，`visualization/static/app.js` 已预构建。正式运行不需要 npm、联网或重新构建。
+
+在仓库根目录执行：
+
+```powershell
+pwsh -NoProfile -File code/scripts/start_visualization.ps1
+```
+
+脚本会依次：
+
+1. 检查 `127.0.0.1:8766` 上的常驻推理服务是否符合当前封版身份；
+2. 没有服务时启动 `inference_service.py --device cuda --cuda-graph`，等待 `/health` 就绪；
+3. 启动 `127.0.0.1:8765` 界面服务并打开浏览器。
+
+两个服务分别在独立 PowerShell 窗口运行，关闭对应窗口即可停止。启动失败，或已有 worker 缺少身份/身份不匹配时，脚本会报错并且不会启动界面；不会自动终止外部进程。首次启动需要加载并预热模型。
+
+如需分别启动：
 
 ```powershell
 # 窗口 1：启动常驻推理服务（只监听本机回环）
@@ -14,12 +30,6 @@ uv run python src/inference_service.py --device cuda --cuda-graph
 # 窗口 2：启动界面与代理 API
 Set-Location code
 uv run python ../visualization/server.py
-```
-
-也可以使用一键启动脚本（会分别打开两个服务窗口，并在服务就绪后打开浏览器）：
-
-```powershell
-pwsh -NoProfile -File code/scripts/start_visualization.ps1
 ```
 
 浏览器打开 `http://127.0.0.1:8765`。推理服务默认监听 `127.0.0.1:8766`，界面服务监听 `127.0.0.1:8765`。两个服务都不应对外网开放。
@@ -32,7 +42,7 @@ pwsh -NoProfile -File code/scripts/start_visualization.ps1
 - **预测明细**：搜索、筛选、排序、分页，点击行查看完整评论和概率。
 - **诊断图表**：混淆矩阵、可靠性图、风险—覆盖曲线。
 - **域外诊断**：MAiDE 等独立诊断结果，不与主结果混排。
-- **PK 运行**：拖入或选择 CSV，选择样例演练或正式运行；正式运行需二次确认。
+- **PK 运行**：拖入或选择 CSV，选择样例演练或正式运行；正式运行需二次确认。UI 不会按行数拦截，正式提交前请自行确认导入的是教师 **120 条**输入。
 - **数据血缘**：模型 revision、冻结状态、数据哈希、运行配置与实验记录。
 
 每次运行都会创建 `artifacts/ui_runs/<run_id>/`，保存输入副本、预测 CSV、meta 和运行记录，不覆盖原文件。页面可下载这些原始产物。
@@ -46,7 +56,7 @@ Set-Location code
 uv run python scripts/predict_remote.py --input ../data/sample_input.csv --mode sample
 ```
 
-`mode` 可选 `sample` 或 `formal`。CLI 与 UI 使用相同的服务、预测逻辑和输出结构。
+`mode` 可选 `sample` 或 `formal`。CLI 与 UI 使用相同的服务、预测逻辑和四列 CSV 输出；常驻服务写出的 meta 会在教师要求的 7 个必需键之外附加运行诊断字段。冷启动 `predict.py` 仍严格只写 7 键。
 
 现有单次冷启动入口仍保留，用于对照：
 
@@ -79,11 +89,10 @@ npm run build
 
 ## 已完成的验收
 
-- 全量测试：**505 passed**；`ruff check .` 与 `ty check src tests` 均通过。
-- UI 与 CLI 同输入各运行 3 次，`id/pred_label/confidence` 逐行一致。
-- median `avg_inference_ms`：UI 20.26 ms、CLI 19.49 ms，差异 **3.95%**（低于 10% 验收线）。
+- 全量测试：**637 passed, 2 skipped**；`ruff check .` 与 `ty check src tests` 均通过。
+- 最近一次 PK 验收（2026-12-13，3 次）：`id/pred_label/confidence` 逐行一致，格式检查与 ID 逐字校验通过；`avg_inference_ms` 为 13.99 / 13.65 / 13.49 ms（均值 13.71 ms）。证据：`artifacts/pk_acceptance/20261213-170447/`。
 - UI 代理上传、轮询、状态返回和三种产物下载均通过。
 - 浏览器实际渲染与样例运行通过，页面正确显示 `model_reused=是（常驻服务已加载模型）`。
-- TypeScript `typecheck`、归一化自检和 esbuild 构建均通过。
+- TypeScript `typecheck`、归一化自检和 esbuild 构建均通过，预构建 `app.js` 约 200.9 KB。
 
 调试只用样例或压力输入，不用正式测试集调整界面或模型。

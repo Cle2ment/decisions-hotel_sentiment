@@ -25,7 +25,8 @@ uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --
 
 | 参数 | 默认 | 说明 |
 |---|---|---|
-| `--input` | 必填 | 输入 CSV，固定 `id,review` 两列；相对当前目录解析 |
+| `--input` | 验收必填 | 输入 CSV，固定 `id,review` 两列；相对当前目录解析。`--probe-worker` 模式不需要 |
+| `--probe-worker` | 关 | 只校验指定端口上的 worker 身份与封版配置，不跑预测；退出码 `0` 通过、`1` 已占用但不匹配、`3` 未监听 |
 | `--repeat` | 3 | 验收预测次数 |
 | `--device` | `cuda` | `cuda` / `cpu`；`cuda` 时预检要求 `torch.cuda.is_available()` |
 | `--cuda-graph` | 关 | 启动服务时追加 `--cuda-graph`（路线A）；复用已有服务时校验其已启用 |
@@ -55,7 +56,7 @@ uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --
   空评论条数（与 `predict.is_empty_review` 同一口径）。
 - 输出目录 `artifacts/pk_acceptance/<timestamp>/` 可写（写入探测文件验证）。
 
-### 阶段 2：常驻推理服务（127.0.0.1:8766）
+### 阶段 2：常驻推理服务（默认 127.0.0.1:8766）
 
 - 已有服务：`GET /health` 就绪后，从 `/info` 校验设备、CUDA Graph 开关、
   `batch_size=1` 和封版模型身份，全部匹配才复用。身份缺失、与本机封版资产不符，
@@ -152,20 +153,20 @@ uv run ty check src tests
 完整回归见 [PK_RUNBOOK.md](PK_RUNBOOK.md) 第 9 节；服务协议细节见
 [VISUALIZATION_PROTOCOL.md](VISUALIZATION_PROTOCOL.md)。
 
-## 7. 本次验收记录（2026-12-12）
+## 7. 本次验收记录（2026-12-13）
 
 命令：
 
 ```powershell
 Set-Location code
-uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --device cuda --cuda-graph
+uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --device cuda --cuda-graph --port 18766
 ```
 
 结果：**验收通过**。输入 10 行，空评论 0；三次 `id/pred_label/confidence` 一致，格式检查通过，输出 ID 与输入逐字一致。
 
-- 服务启动总耗时 9.14s：模型加载 4.462s、预热 1.1372s、CUDA Graph 捕获 0.5671s。
-- 三次 `avg_inference_ms`：12.77 / 10.84 / 10.67 ms，均值 11.427 ms。
-- 三次总墙钟：0.8212 / 0.8600 / 0.8625s。
-- 证据目录：`artifacts/pk_acceptance/20261212-020205/`（含 `summary.json`、`summary.txt`、三次 CSV/meta、服务与格式检查日志）。
-- 脚本启动的服务已清理，没有遗留监听进程。
+- 服务启动总耗时 12.18s：模型加载 5.12s、预热 1.4987s、CUDA Graph 捕获 0.571s。
+- 三次 `avg_inference_ms`：13.99 / 13.65 / 13.49 ms，均值 13.71 ms。
+- 三次总墙钟：1.3168 / 1.2564 / 1.2902s。
+- 证据目录：`artifacts/pk_acceptance/20261213-170447/`（含 `summary.json`、`summary.txt`、三次 CSV/meta、服务与格式检查日志）。
+- 脚本启动的服务已清理，端口 18766 无遗留监听进程。
 
