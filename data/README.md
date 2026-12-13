@@ -44,4 +44,4 @@ uv run python scripts/evaluate_sample.py --topic 1 \
     --submissions my_team=../artifacts/sample/pred.csv
 ```
 
-完整离线演练步骤见仓库根目录的 [PK_RUNBOOK.md](../PK_RUNBOOK.md)。
+完整离线演练步骤见 [FINAL_RUNBOOK.md](../docs/FINAL_RUNBOOK.md)。

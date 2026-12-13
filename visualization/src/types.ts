@@ -380,6 +380,115 @@ export interface RunFile {
   info: CsvInfo;
 }
 
+/* ----------最终测试第二阶段：答案评测 ---------- */
+
+/** 答案 CSV 检查结果（至少 id、label 两列，允许其他列）。 */
+export interface AnswerInfo {
+  header: string[];
+  n: number;
+  /** 原文是否带 UTF-8 BOM（提交时原样发送，服务端会剥离）。 */
+  hasBom: boolean;
+  issues: CsvIssue[];
+  fatal: boolean;
+}
+
+/** 已选择的答案文件；只保存在内存中，不写入浏览器存储。 */
+export interface AnswerFile {
+  name: string;
+  size: number;
+  text: string;
+  sha256: string | null;
+  info: AnswerInfo;
+}
+
+/** 可评测的已完成运行（下拉选项）。 */
+export interface ScoreRunOption {
+  runId: string;
+  mode: string | null;
+  filename: string | null;
+  finishedAt: string | null;
+  createdAt: string | null;
+  timeMs: number | null;
+  rows: number | null;
+  /** 本次会话刚完成的运行。 */
+  isCurrent: boolean;
+  /** 界面推荐：本次运行，否则最近完成的一次。 */
+  isPreferred: boolean;
+}
+
+export interface ScoreLatency {
+  mean: number | null;
+  median: number | null;
+  p95: number | null;
+  min: number | null;
+  max: number | null;
+  count: number | null;
+}
+
+export interface ScoreMetrics {
+  n: number | null;
+  accuracy: number | null;
+  macroF1: number | null;
+  negRecall: number | null;
+  posRecall: number | null;
+  ece: number | null;
+  eceBins: number | null;
+  latency: ScoreLatency;
+}
+
+export interface ScoreConfusion {
+  tn: number | null;
+  fp: number | null;
+  fn: number | null;
+  tp: number | null;
+}
+
+/** 一条错例；negation / contrast 只是规则命中的线索，不代表错误原因。 */
+export interface ScoreErrorRow {
+  id: string;
+  review: string;
+  label: LabelInfo;
+  pred: LabelInfo;
+  conf: number | null;
+  latency: number | null;
+  negation: boolean | null;
+  contrast: boolean | null;
+  /** fp = 真实负向误判为正向；fn = 真实正向误判为负向。 */
+  kind: 'fp' | 'fn' | null;
+}
+
+export interface ScoreResult {
+  runId: string | null;
+  mode: string | null;
+  inputFilename: string | null;
+  answerFilename: string | null;
+  answerSha256: string | null;
+  metrics: ScoreMetrics;
+  confusion: ScoreConfusion;
+  errors: ScoreErrorRow[];
+  /** 后端返回的原始对象，下载评分结果 JSON 时原样写出。 */
+  raw: Record<string, unknown>;
+  /** 提交时的选择快照，用于提示结果是否与当前选择一致。 */
+  requestRunId: string;
+  requestAnswerName: string;
+}
+
+export type ScorePhase = 'idle' | 'scoring' | 'success' | 'error';
+
+/** 答案评测面板状态。 */
+export interface ScoreState {
+  file: AnswerFile | null;
+  selectedRunId: string | null;
+  /** 本次会话刚完成的运行，界面据此推荐。 */
+  preferredRunId: string | null;
+  phase: ScorePhase;
+  errorStatus: number | null;
+  errorDetail: string;
+  result: ScoreResult | null;
+  /** 每次提交递增；响应回来时与当前值不一致即丢弃。 */
+  requestSeq: number;
+}
+
 /** 运行任务所处阶段。 */
 export type RunPhase = 'idle' | 'submitting' | 'queued' | 'running' | 'success' | 'failed' | 'cancelled';
 
@@ -510,6 +619,7 @@ export interface AppState {
   loadedAt: Date | null;
   detail: DetailState;
   run: RunState;
+  score: ScoreState;
 }
 
 /** renderState 的展示选项。 */

@@ -1,11 +1,11 @@
-"""本机 PK 预检与一键验收脚本（口径见 docs/PK_ACCEPTANCE.md）。
+"""本机最终测试预检与一键验收脚本（口径见 docs/FINAL_ACCEPTANCE.md）。
 
 四个阶段：预检（不加载模型）→ 常驻服务 → repeat 次预测 → 校验与汇总。
-任何失败非零退出，日志与产物全部保留在 artifacts/pk_acceptance/<timestamp>/。
+任何失败非零退出，日志与产物全部保留在 artifacts/final_acceptance/<timestamp>/。
 
 用法（在 code/ 下）:
 
-    uv run python scripts/pk_check.py --input ../data/sample_input.csv \
+    uv run python scripts/final_check.py --input ../data/sample_input.csv \
         --repeat 3 --device cuda --cuda-graph
 
 阶段 1 预检（不加载模型）:
@@ -14,7 +14,7 @@
 - Python/torch/laya 版本与 torch.cuda.is_available()；
 - 输入 CSV：UTF-8 编码、固定 id,review 两列、非空、id 唯一且按字符串保留
   （pandas 解析漂移＝前导零丢失，直接报错）、空评论计数；
-- 输出目录 artifacts/pk_acceptance/<timestamp>/ 可写。
+- 输出目录 artifacts/final_acceptance/<timestamp>/ 可写。
 
 阶段 2 服务：已有就绪服务则复用；复用与冷启动均校验启动身份、封版资产和运行配置。
 否则子进程启动 ``src/inference_service.py``
@@ -86,10 +86,10 @@ INPUT_COLUMNS = ["id", "review"]
 OUTPUT_COLUMNS = ["id", "pred_label", "confidence", "latency_ms"]
 
 #: 验收产物根目录（相对仓库根）。
-ACCEPTANCE_ROOT_REL = "artifacts/pk_acceptance"
+ACCEPTANCE_ROOT_REL = "artifacts/final_acceptance"
 
 
-class PkCheckError(RuntimeError):
+class FinalCheckError(RuntimeError):
     """预检/校验失败：消息面向操作者，直接可读。"""
 
 
@@ -116,7 +116,7 @@ def fixed_revision() -> str:
 
 
 def _new_acceptance_dir() -> Path:
-    """artifacts/pk_acceptance/<时间戳>；同秒冲突时追加 _2/_3 后缀。"""
+    """artifacts/final_acceptance/<时间戳>；同秒冲突时追加 _2/_3 后缀。"""
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     candidate = REPO_ROOT / ACCEPTANCE_ROOT_REL / stamp
     suffix = 1
@@ -152,7 +152,7 @@ def _read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"{path} 不是 UTF-8 编码（常见于 GBK/ANSI 另存），"
             "请用 UTF-8 重新保存输入后重试"
         ) from exc
@@ -168,12 +168,14 @@ def read_input_ids(path: Path) -> list[str]:
     """输入 id 的逐字列表（前导零等原样保留，用于与输出逐字比对）。"""
     fieldnames, rows = read_raw_rows(path)
     if fieldnames != INPUT_COLUMNS:
-        raise PkCheckError(f"{path} 列必须固定为 {INPUT_COLUMNS}，实际: {fieldnames}")
+        raise FinalCheckError(
+            f"{path} 列必须固定为 {INPUT_COLUMNS}，实际: {fieldnames}"
+        )
     return [row["id"] for row in rows]
 
 
 def check_input_csv(path: Path) -> dict:
-    """输入 CSV 预检；失败抛 PkCheckError，通过返回报告 dict。
+    """输入 CSV 预检；失败抛 FinalCheckError，通过返回报告 dict。
 
     检查项：编码、固定 id,review 两列、非空行、id 唯一、id 按字符串保留
     （与预测管线同一 pandas 口径比对，前导零/数字格式漂移直接报错）、
@@ -182,12 +184,14 @@ def check_input_csv(path: Path) -> dict:
     import pandas as pd
 
     if not path.is_file():
-        raise PkCheckError(f"输入文件不存在: {path}")
+        raise FinalCheckError(f"输入文件不存在: {path}")
     fieldnames, rows = read_raw_rows(path)
     if fieldnames != INPUT_COLUMNS:
-        raise PkCheckError(f"{path} 列必须固定为 {INPUT_COLUMNS}，实际: {fieldnames}")
+        raise FinalCheckError(
+            f"{path} 列必须固定为 {INPUT_COLUMNS}，实际: {fieldnames}"
+        )
     if not rows:
-        raise PkCheckError(f"{path} 没有任何数据行（空文件）")
+        raise FinalCheckError(f"{path} 没有任何数据行（空文件）")
 
     ids = [row["id"] for row in rows]
     seen: set[str] = set()
@@ -197,14 +201,14 @@ def check_input_csv(path: Path) -> dict:
             duplicated.append(value)
         seen.add(value)
     if duplicated:
-        raise PkCheckError(f"{path} 存在重复 id: {duplicated[:5]}")
+        raise FinalCheckError(f"{path} 存在重复 id: {duplicated[:5]}")
 
     # 与预测管线同一读取口径（read_prediction_input：pandas + utf-8-sig）：
     # 解析后 id 与原始文本不一致时，输出必然无法与输入逐字一致，直接失败。
     try:
         df = pd.read_csv(path, keep_default_na=False, encoding="utf-8-sig")
     except Exception as exc:  # 任何解析失败都转为可读错误
-        raise PkCheckError(
+        raise FinalCheckError(
             f"{path} CSV 解析失败（列数不一致或格式损坏）: {exc}"
         ) from exc
     drifted = [
@@ -214,7 +218,7 @@ def check_input_csv(path: Path) -> dict:
     ]
     if drifted:
         examples = "、".join(f"{raw!r} → {parsed!r}" for raw, parsed in drifted[:5])
-        raise PkCheckError(
+        raise FinalCheckError(
             f"{path} 的 id 无法按字符串保留（pandas 解析漂移，前导零/数字格式会丢失）: "
             f"{examples}。请给纯数字 id 加前缀（如 ID0001）或改写输入"
         )
@@ -238,7 +242,7 @@ def check_assets(repo_root: Path) -> list[dict]:
     """资产预检（不加载模型）：存在性 + SHA-256；快照按固定 revision。
 
     大模型快照只检查目录与文件数并记录，不哈希数 GB 权重（预检保持秒级）。
-    任何缺失直接抛 PkCheckError。
+    任何缺失直接抛 FinalCheckError。
     """
     revision = fixed_revision()
     reports: list[dict] = []
@@ -268,7 +272,7 @@ def check_assets(repo_root: Path) -> list[dict]:
         missing.append(snapshot_rel)
     if missing:
         detail = "\n".join(f"  - {item}" for item in missing)
-        raise PkCheckError(f"缺少以下资产（请先准备产物/快照后再验收）:\n{detail}")
+        raise FinalCheckError(f"缺少以下资产（请先准备产物/快照后再验收）:\n{detail}")
     return reports
 
 
@@ -281,7 +285,7 @@ def check_runtime(device: str) -> dict:
     try:
         import laya
     except Exception as exc:  # 环境问题必须可读
-        raise PkCheckError(f"laya 导入失败: {type(exc).__name__}: {exc}") from exc
+        raise FinalCheckError(f"laya 导入失败: {type(exc).__name__}: {exc}") from exc
 
     report = {
         "python": platform.python_version(),
@@ -290,7 +294,7 @@ def check_runtime(device: str) -> dict:
         "cuda_available": bool(torch.cuda.is_available()),
     }
     if device.startswith("cuda") and not report["cuda_available"]:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"torch.cuda.is_available() 为 False，无法按 --device {device} 验收；"
             "请检查显卡驱动与 torch CUDA wheel（期望 2.11.x+cu128）"
         )
@@ -364,7 +368,7 @@ def wait_service_ready(
     deadline = time.monotonic() + timeout
     while True:
         if proc.poll() is not None:
-            raise PkCheckError(
+            raise FinalCheckError(
                 f"推理服务进程提前退出（exit={proc.returncode}）。日志尾部:\n"
                 f"{_log_tail(log_path)}"
             )
@@ -373,12 +377,12 @@ def wait_service_ready(
             if health.get("ready"):
                 return
             if health.get("startup_error"):
-                raise PkCheckError(
+                raise FinalCheckError(
                     f"推理服务启动失败: {health['startup_error']}。日志尾部:\n"
                     f"{_log_tail(log_path)}"
                 )
         if time.monotonic() >= deadline:
-            raise PkCheckError(
+            raise FinalCheckError(
                 f"等待 /health 就绪超时（{timeout:.0f}s）。日志尾部:\n"
                 f"{_log_tail(log_path)}"
             )
@@ -402,7 +406,7 @@ def stop_service(proc: subprocess.Popen) -> None:
             timeout=15,
         )
         if result.returncode != 0:
-            raise PkCheckError(
+            raise FinalCheckError(
                 f"无法回收自有 launcher PID {proc.pid} 的进程树（taskkill exit={result.returncode}）"
             )
         proc.wait(timeout=15)
@@ -435,7 +439,7 @@ def reuse_mismatches(
     if info.get("batch_size") != 1:
         mismatches.append(f"batch_size={info.get('batch_size')}（验收口径要求 1）")
     if info.get("tf32") is not False or info.get("warmup_at_startup") is not True:
-        mismatches.append("PK 要求预热开启且不启用 CLI TF32")
+        mismatches.append("最终测试要求预热开启且不启用 CLI TF32")
     identity = info.get("worker_identity")
     if not isinstance(identity, dict) or identity.get("schema") != expected["schema"]:
         mismatches.append("缺少兼容的 worker_identity（请使用当前版本重启）")
@@ -479,7 +483,7 @@ def expected_worker_identity(repo_root: Path) -> dict:
             REVISION,
         )
     except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"无法读取本地封版身份，请检查资产配置与文件: {exc}"
         ) from exc
 
@@ -491,7 +495,7 @@ def _port_listening(port: int) -> bool:
     except ConnectionRefusedError:
         return False
     except OSError as exc:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"无法确认端口 {port} 可用，请检查占用后重试: {exc}"
         ) from exc
 
@@ -501,22 +505,22 @@ def _verify_worker(
 ) -> dict:
     info = fetch_service_info(port)
     if launch_id is not None and info.get("launch_id") != launch_id:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"端口 {port} 的 /info 启动标记未匹配本次启动；请检查端口占用"
         )
     if not info:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"端口 {port} 无有效 /info，请检查端口占用并启动当前版本 worker"
         )
     if not isinstance(info.get("worker_identity"), dict):
-        raise PkCheckError(
+        raise FinalCheckError(
             f"端口 {port} 的 worker 缺少 worker_identity；请手动重启为当前版本"
         )
     mismatches = reuse_mismatches(
         info, device, cuda_graph, expected_worker_identity(REPO_ROOT)
     )
     if mismatches:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"端口 {port} 的 worker 与封版不一致；请检查本地资产并手动重启正确 worker: "
             + "; ".join(mismatches)
         )
@@ -533,7 +537,7 @@ def ensure_service(
     """确保端口上有符合配置的就绪服务：已有则复用，否则子进程启动。
 
     返回 (proc, info)：proc 为 None 表示复用已有服务（本脚本不清理）；
-    否则为脚本启动的进程（调用方负责 stop_service）。失败抛 PkCheckError。
+    否则为脚本启动的进程（调用方负责 stop_service）。失败抛 FinalCheckError。
     """
     existing = probe_service(port)
     if existing is not None or _port_listening(port):
@@ -542,7 +546,7 @@ def ensure_service(
             or existing.get("ready") is not True
             or existing.get("startup_error")
         ):
-            raise PkCheckError(
+            raise FinalCheckError(
                 f"端口 {port} 已占用，但没有就绪的推理服务"
                 f"（/health={existing}）；请手动检查或修复该服务后重试"
             )
@@ -559,8 +563,10 @@ def ensure_service(
     except BaseException as exc:
         try:
             stop_service(proc)
-        except (OSError, subprocess.TimeoutExpired, PkCheckError) as cleanup:
-            raise PkCheckError(f"{exc}；另外，回收自有 worker 失败: {cleanup}") from exc
+        except (OSError, subprocess.TimeoutExpired, FinalCheckError) as cleanup:
+            raise FinalCheckError(
+                f"{exc}；另外，回收自有 worker 失败: {cleanup}"
+            ) from exc
         raise
     return proc, info
 
@@ -601,13 +607,13 @@ def parse_predict_stdout(text: str) -> dict:
         stripped = stripped[: -len(marker)].strip()
     start, end = stripped.find("{"), stripped.rfind("}")
     if start < 0 or end <= start:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"predict_remote 输出中未找到 JSON 结果:\n{stripped[-2000:]}"
         )
     try:
         return json.loads(stripped[start : end + 1])
     except json.JSONDecodeError as exc:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"predict_remote 输出 JSON 解析失败: {exc}\n{stripped[-2000:]}"
         ) from exc
 
@@ -640,7 +646,7 @@ def run_predict_once(
 
     返回该次运行记录：总墙钟（脚本侧，含进程+HTTP）、服务端 total_wall、
     meta 的 inference_sec/avg_inference_ms（纯模型口径）与逐行 P50/P95；
-    失败抛 PkCheckError（stderr 尾部附在消息中）。
+    失败抛 FinalCheckError（stderr 尾部附在消息中）。
     """
     command = [
         sys.executable,
@@ -668,14 +674,14 @@ def run_predict_once(
             env=_child_env(),
         )
     except subprocess.TimeoutExpired as exc:
-        raise PkCheckError(f"第 {index} 次预测超时（上限 {timeout:.0f}s）") from exc
+        raise FinalCheckError(f"第 {index} 次预测超时（上限 {timeout:.0f}s）") from exc
     wall = round(time.perf_counter() - t0, 4)
     log_path = out_dir / f"run_{index}.out"
     log_path.write_text(
         proc.stdout + "\n--- stderr ---\n" + proc.stderr, encoding="utf-8"
     )
     if proc.returncode != 0:
-        raise PkCheckError(
+        raise FinalCheckError(
             f"第 {index} 次预测失败（exit={proc.returncode}）。stderr 尾部:\n"
             f"{proc.stderr[-2000:]}"
         )
@@ -684,7 +690,7 @@ def run_predict_once(
     meta = (result.get("summary") or {}).get("meta_content") or {}
     csv_src, meta_src = paths.get("csv"), paths.get("meta")
     if not csv_src or not meta_src or not Path(csv_src).is_file():
-        raise PkCheckError(f"第 {index} 次预测缺少产物路径: {paths}")
+        raise FinalCheckError(f"第 {index} 次预测缺少产物路径: {paths}")
 
     csv_dst = out_dir / f"run_{index}.csv"
     meta_dst = out_dir / f"run_{index}.csv.meta.json"
@@ -717,7 +723,9 @@ def read_output_rows(path: Path) -> list[dict[str, str]]:
     """输出 CSV 的逐字行（utf-8-sig 兼容 BOM；列固定为提交格式 4 列）。"""
     fieldnames, rows = read_raw_rows(path)
     if fieldnames != OUTPUT_COLUMNS:
-        raise PkCheckError(f"{path} 输出列必须为 {OUTPUT_COLUMNS}，实际: {fieldnames}")
+        raise FinalCheckError(
+            f"{path} 输出列必须为 {OUTPUT_COLUMNS}，实际: {fieldnames}"
+        )
     return rows
 
 
@@ -836,7 +844,7 @@ def aggregate_runs(runs: list[dict]) -> dict:
 
 def build_readable_summary(summary: dict) -> str:
     """把 summary dict 渲染为面向人的验收摘要（同时写入 summary.txt）。"""
-    lines: list[str] = ["=" * 36, "PK 一键验收摘要", "=" * 36]
+    lines: list[str] = ["=" * 36, "最终测试一键验收摘要", "=" * 36]
     runtime = summary.get("runtime") or {}
     if runtime:
         lines.append(
@@ -851,9 +859,12 @@ def build_readable_summary(summary: dict) -> str:
             f"cuda_graph={service.get('cuda_graph')}, "
             f"accel_mode={service.get('accel_mode')}"
         )
+        start_elapsed = service.get("start_elapsed_sec")
+        start_part = (
+            f"总 {start_elapsed}s " if start_elapsed is not None else "复用现有进程 "
+        )
         lines.append(
-            f"服务启动: 总 {service.get('start_elapsed_sec')}s "
-            f"(加载 {service.get('model_load_sec')}s / 预热 "
+            f"服务启动: {start_part}(加载 {service.get('model_load_sec')}s / 预热 "
             f"{service.get('warmup_sec')}s / graph 捕获 "
             f"{service.get('cuda_graph_capture_sec')}s)"
         )
@@ -923,7 +934,7 @@ def _finalize(summary: dict, exit_code: int) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="本机 PK 预检与一键验收（口径见 docs/PK_ACCEPTANCE.md）"
+        description="本机最终测试预检与一键验收（口径见 docs/FINAL_ACCEPTANCE.md）"
     )
     parser.add_argument("--input", help="输入 CSV（id,review 两列；验收必填）")
     parser.add_argument(
@@ -975,7 +986,7 @@ def main(argv: list[str] | None = None) -> int:
             if not _port_listening(args.port):
                 return 3
             info = _verify_worker(args.device, args.cuda_graph, args.port)
-        except PkCheckError as exc:
+        except FinalCheckError as exc:
             print(exc, file=sys.stderr)
             return 1
         print(f"worker 封版校验通过（accel_mode={info.get('accel_mode')}）")
@@ -984,7 +995,7 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = _new_acceptance_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     summary: dict = {
-        "schema": "pk_acceptance_summary_v1",
+        "schema": "final_acceptance_summary_v1",
         "created_at_utc": _utc_now_iso(),
         "out_dir": str(out_dir),
         "repeat": args.repeat,
@@ -1006,7 +1017,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         # ---- 阶段 1：预检（不加载模型）----
         if not _dir_writable(out_dir):
-            raise PkCheckError(f"输出目录不可写: {out_dir}")
+            raise FinalCheckError(f"输出目录不可写: {out_dir}")
         summary["input"].update(check_input_csv(input_path))
         summary["assets"] = check_assets(REPO_ROOT)
         summary["runtime"] = check_runtime(args.device)
@@ -1061,13 +1072,13 @@ def main(argv: list[str] | None = None) -> int:
                     f"(avg {record['avg_inference_ms']}ms, "
                     f"P50 {record['latency_p50_ms']}ms, P95 {record['latency_p95_ms']}ms)"
                 )
-            except PkCheckError as exc:
+            except FinalCheckError as exc:
                 summary["runs"].append({"index": index, "error": str(exc)})
-                raise PkCheckError(
+                raise FinalCheckError(
                     f"第 {index}/{args.repeat} 次预测失败: {exc}"
                 ) from exc
         if not run_csvs:
-            raise PkCheckError("没有任何成功的预测运行")
+            raise FinalCheckError("没有任何成功的预测运行")
 
         # ---- 阶段 4：一致性/格式/ID 校验 ----
         comparison = compare_runs(input_path, run_csvs)
@@ -1099,7 +1110,7 @@ def main(argv: list[str] | None = None) -> int:
             f"ID 逐字 {summary['checks']['ids_verbatim']['ok']}"
         )
         exit_code = 0 if not summary["errors"] else 1
-    except PkCheckError as exc:
+    except FinalCheckError as exc:
         summary["errors"].append(str(exc))
         exit_code = 1
     except Exception as exc:  # noqa: BLE001 — 意外异常也要留 summary 与日志
@@ -1109,7 +1120,7 @@ def main(argv: list[str] | None = None) -> int:
         if started_by_script and proc is not None:
             try:
                 stop_service(proc)
-            except (OSError, subprocess.TimeoutExpired, PkCheckError) as exc:
+            except (OSError, subprocess.TimeoutExpired, FinalCheckError) as exc:
                 summary["errors"].append(f"回收自有 worker 失败: {exc}")
                 exit_code = 1
             else:

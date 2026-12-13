@@ -53,6 +53,16 @@ export const state: AppState = {
     csvError: '',
     metaJson: null,
   },
+  score: {
+    file: null,
+    selectedRunId: null,
+    preferredRunId: null,
+    phase: 'idle',
+    errorStatus: null,
+    errorDetail: '',
+    result: null,
+    requestSeq: 0,
+  },
 };
 
 interface BusyHooks {

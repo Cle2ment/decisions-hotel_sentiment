@@ -1,6 +1,6 @@
 # 手动测试说明
 
-本说明用于验证代码、训练、评测和离线预测，不涉及报告或 PPT。正式 PK 演练见 [PK_RUNBOOK.md](PK_RUNBOOK.md)。命令默认在 **PowerShell 7（pwsh）** 中执行。
+本说明用于验证代码、训练、评测和离线预测，不涉及报告或 PPT。正式最终测试演练见 [FINAL_RUNBOOK.md](FINAL_RUNBOOK.md)。命令默认在 **PowerShell 7（pwsh）** 中执行。
 
 ## 1. 准备一次环境
 

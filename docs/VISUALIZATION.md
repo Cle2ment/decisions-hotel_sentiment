@@ -1,6 +1,6 @@
 # 可视化工作台使用说明
 
-本页面用于结果分析、错误诊断与离线 PK 预测。正式模型、校准和阈值保持封版不变；UI 只是现有预测入口的展示与操作层。
+本页面用于结果分析、错误诊断与离线最终测试预测。正式模型、校准和阈值保持封版不变；UI 只是现有预测入口的展示与操作层。
 
 ## 启动（一条命令）
 
@@ -44,7 +44,8 @@ uv run python ../visualization/server.py
 - **预测明细**：搜索、筛选、排序、分页，点击行查看完整评论和概率。
 - **诊断图表**：混淆矩阵、可靠性图、风险—覆盖曲线。
 - **域外诊断**：MAiDE 等独立诊断结果，不与主结果混排。
-- **PK 运行**：拖入或选择 CSV，选择样例演练或正式运行；正式运行需二次确认。UI 不会按行数拦截，正式提交前请自行确认导入的是教师 **120 条**输入。
+- **最终测试运行**：拖入或选择 CSV，选择样例演练或正式运行；正式运行需二次确认。UI 不会按行数拦截，正式提交前请自行确认导入的是教师 **120 条**输入。
+- **答案评测（阶段 2）**：预测完成后，从运行历史选择该次运行并上传教师答案 CSV（至少 `id,label`，允许额外列），界面计算 Accuracy、Macro-F1、两类召回、15 等宽箱 ECE、耗时均值/中位数/P95、混淆矩阵和错例列表，并可下载评分结果 JSON。答案只在浏览器内存读取并提交给本机服务；服务只读该运行的预测产物，不保存答案、不修改预测 CSV/meta。
 - **数据血缘**：模型 revision、冻结状态、数据哈希、运行配置与实验记录。
 
 每次运行都会创建 `artifacts/ui_runs/<run_id>/`，保存输入副本、预测 CSV、meta 和运行记录，不覆盖原文件。页面可下载这些原始产物。
@@ -73,7 +74,7 @@ uv run python scripts/predict.py --topic 1 --input ../data/sample_input.csv --ou
 - **模型复用**：meta 明确写入 `model_reused=true`，不使用未解释的 `model_load_sec=0` 伪装提速。
 - 页面中的浏览器等待时间只作状态显示，模型耗时以 worker 实测值为准。
 
-## 前端构建（仅开发/PK 前需要）
+## 前端构建（仅开发/最终测试前需要）
 
 ```powershell
 Set-Location visualization
@@ -91,8 +92,8 @@ npm run build
 
 ## 已完成的验收
 
-- 全量测试：**637 passed, 2 skipped**；`ruff check .` 与 `ty check src tests` 均通过。
-- 最近一次 PK 验收（2026-12-13，3 次）：`id/pred_label/confidence` 逐行一致，格式检查与 ID 逐字校验通过；`avg_inference_ms` 为 13.99 / 13.65 / 13.49 ms（均值 13.71 ms）。证据：`artifacts/pk_acceptance/20261213-170447/`。
+- 全量测试：**665 passed, 2 skipped**；`ruff check .` 与 `ty check src tests` 均通过。
+- 最近一次最终测试验收（2026-12-13，3 次）：`id/pred_label/confidence` 逐行一致，格式检查与 ID 逐字校验通过；`avg_inference_ms` 为 13.99 / 13.65 / 13.49 ms（均值 13.71 ms）。证据：`artifacts/final_acceptance/20261213-170447/`。
 - UI 代理上传、轮询、状态返回和三种产物下载均通过。
 - 浏览器实际渲染与样例运行通过，页面正确显示 `model_reused=是（常驻服务已加载模型）`。
 - TypeScript `typecheck`、归一化自检和 esbuild 构建均通过，预构建 `app.js` 约 200.9 KB。

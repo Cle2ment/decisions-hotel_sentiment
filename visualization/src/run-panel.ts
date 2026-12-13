@@ -1,5 +1,5 @@
 /**
- * PK 运行面板：文件选择/拖放、CSV 检查、正式运行二次确认、任务提交与轮询、产物统计与下载。
+ *最终测试运行面板：文件选择/拖放、CSV 检查、正式运行二次确认、任务提交与轮询、产物统计与下载。
  * 页面只使用 worker 实测的 latency/meta 作为模型耗时，浏览器经过时间只作状态展示。
  */
 
@@ -49,6 +49,24 @@ function inspectCsv(text: string): CsvInfo {
 
 /* ---------- 文件卡片 ---------- */
 
+const LEVEL_TEXT: Record<CsvIssue['level'], string> = { fatal: '错误', warn: '注意', ok: '通过' };
+const LEVEL_CHIP: Record<CsvIssue['level'], string> = { fatal: 'chip--err', warn: 'chip--warn', ok: 'chip--ok' };
+
+/** 输入 / 答案文件的检查结果列表（文件卡片与答案卡片共用）。 */
+export function issueList(issues: CsvIssue[]): HTMLElement {
+  const ul = h('ul', { class: 'filecard__issues' });
+  issues.forEach((issue) => {
+    const li = h('li', { class: 'is-' + issue.level });
+    li.appendChild(h('span', {
+      class: 'chip ' + (LEVEL_CHIP[issue.level] || 'chip--muted'),
+      text: LEVEL_TEXT[issue.level] || '提示',
+    }));
+    li.appendChild(h('span', { text: issue.text }));
+    ul.appendChild(li);
+  });
+  return ul;
+}
+
 function renderFileCard(): void {
   const card = $('#file-card');
   const f = state.run.file;
@@ -64,21 +82,7 @@ function renderFileCard(): void {
   appendKv(dl, 'SHA-256（浏览器计算）', f.sha256 || '当前环境不支持计算', 'is-mono');
   card.appendChild(dl);
 
-  if (f.info && f.info.issues.length) {
-    const ul = h('ul', { class: 'filecard__issues' });
-    const LEVEL_TEXT: Record<CsvIssue['level'], string> = { fatal: '错误', warn: '注意', ok: '通过' };
-    const LEVEL_CHIP: Record<CsvIssue['level'], string> = { fatal: 'chip--err', warn: 'chip--warn', ok: 'chip--ok' };
-    f.info.issues.forEach((issue) => {
-      const li = h('li', { class: 'is-' + issue.level });
-      li.appendChild(h('span', {
-        class: 'chip ' + (LEVEL_CHIP[issue.level] || 'chip--muted'),
-        text: LEVEL_TEXT[issue.level] || '提示',
-      }));
-      li.appendChild(h('span', { text: issue.text }));
-      ul.appendChild(li);
-    });
-    card.appendChild(ul);
-  }
+  if (f.info && f.info.issues.length) card.appendChild(issueList(f.info.issues));
 }
 
 /* ---------- 控件锁定 ---------- */
@@ -670,6 +674,7 @@ function finishRun(phase: RunPhase, message: string, errorLog: string): void {
   setBusy(false);
   renderRunStatus();
   renderRunResult();
+  if (phase === 'success' && r.runId && runFinishedListener) runFinishedListener(r.runId);
   /* 运行结束后刷新历史与耗时对比（只在空闲时请求一次）。 */
   void loadRunHistory();
 }
@@ -704,6 +709,23 @@ async function loadRunArtifacts(runId: string): Promise<void> {
 let historyItems: RunHistoryItem[] = [];
 let historyError: string | null = null;
 let historyLoaded = false;
+let historyListener: (() => void) | null = null;
+let runFinishedListener: ((runId: string) => void) | null = null;
+
+/** 当前运行历史快照（答案评测面板据此列出可评测的运行）。 */
+export function getRunHistory(): { items: RunHistoryItem[]; loaded: boolean; error: string | null } {
+  return { items: historyItems, loaded: historyLoaded, error: historyError };
+}
+
+/** 注册运行历史刷新完成后的回调。 */
+export function setHistoryListener(fn: (() => void) | null): void {
+  historyListener = fn;
+}
+
+/** 注册「本次会话有一次预测运行成功结束」的回调。 */
+export function setRunFinishedListener(fn: ((runId: string) => void) | null): void {
+  runFinishedListener = fn;
+}
 
 function mapStatusKey(raw: string | null): string {
   const key = raw ? raw.trim().toLowerCase() : '';
@@ -790,7 +812,8 @@ function parseRunHistory(raw: unknown): RunHistoryItem[] {
   return list.map(normalizeHistoryItem).filter((x): x is RunHistoryItem => x !== null);
 }
 
-function recentSuccessful(items: RunHistoryItem[], limit: number): RunHistoryItem[] {
+/** 状态为成功的运行，按完成时间倒序（缺时间戳的排在后面）。 */
+export function recentSuccessful(items: RunHistoryItem[], limit: number): RunHistoryItem[] {
   const ok = items.filter((it) => it.status === 'success');
   /* 有时间戳时按时间倒序；全部缺失时保持接口返回顺序。 */
   const sorted = ok.slice().sort((a, b) => {
@@ -1053,6 +1076,7 @@ export async function loadRunHistory(): Promise<void> {
   }
   historyLoaded = true;
   renderRunHistory();
+  if (historyListener) historyListener();
 }
 
 /* ---------- 文件选择 ---------- */

@@ -35,12 +35,12 @@
 
 ## 结论
 
-1. 当前 final 模型保持不变，正式 PK 继续 batch=1、完全离线、固定 revision。
+1. 当前 final 模型保持不变，正式最终测试继续 batch=1、完全离线、固定 revision。
 2. 正式评测只有 120 条，Macro-F1 抽样噪声约 ±0.03，**小于 2 个点的提升不可测量**；没有 validation 证据的调参不应进入正式产物。
 3. 后续若继续，唯一有依据的方向是**人工标注更多“含肯定点的混合负评”**，并用 validation 与独立混合切片双验收，而不是继续加模型或加弱标签数据。
 
 ## 相关文档
 
-- 离线 PK 演练：[PK_RUNBOOK.md](PK_RUNBOOK.md)
+- 离线最终测试演练：[FINAL_RUNBOOK.md](FINAL_RUNBOOK.md)
 - 训练与复验：[MANUAL_TESTING.md](MANUAL_TESTING.md)
 - 实验脚本与详细报告：分支 `experiment/hotel-data-audit`（未合并）

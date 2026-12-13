@@ -42,7 +42,7 @@
       <a class="sectionnav__link" href="#predictions">预测明细</a>
       <a class="sectionnav__link" href="#analysis">诊断图表</a>
       <a class="sectionnav__link" href="#ood">域外诊断</a>
-      <a class="sectionnav__link" href="#pk">PK 运行</a>
+      <a class="sectionnav__link" href="#final">最终测试运行</a>
       <a class="sectionnav__link" href="#provenance">数据血缘</a>
     </div>
   </nav>
@@ -276,15 +276,28 @@
       <div class="oodgrid" id="ood-body" hidden></div>
     </section>
 
-    <!-- 05 PK 运行 -->
-    <section class="section" id="pk" aria-labelledby="h-pk">
+    <!-- 05最终测试运行 -->
+    <section class="section" id="final" aria-labelledby="h-final">
       <header class="section__head">
-        <h2 id="h-pk">PK 运行面板</h2>
-        <p class="section__desc">上传输入 CSV，由本机常驻推理服务完成离线预测。同一时间只允许一个任务，运行期间不可重复启动。</p>
+        <h2 id="h-final">最终测试运行面板</h2>
+        <p class="section__desc">分两个阶段：先上传输入 CSV，由本机常驻推理服务完成离线预测；拿到答案后，再对已完成的运行做评测。同一时间只允许一个预测任务，运行期间不可重复启动。</p>
       </header>
 
-      <div class="pkgrid">
-        <div class="card pk-step">
+      <ol class="stages" id="final-stages" aria-label="最终测试流程阶段">
+        <li class="stage" id="stage-predict" data-state="idle" aria-current="step">
+          <span class="stage__num">阶段 1</span>
+          <span class="stage__name">预测运行</span>
+          <span class="stage__state">尚未运行</span>
+        </li>
+        <li class="stage" id="stage-score" data-state="idle">
+          <span class="stage__num">阶段 2</span>
+          <span class="stage__name">答案评测</span>
+          <span class="stage__state">等待阶段 1 完成</span>
+        </li>
+      </ol>
+
+      <div class="finalgrid">
+        <div class="card final-step">
           <h3 class="card__title"><span class="stepnum">1</span>选择输入 CSV</h3>
           <div class="dropzone" id="dropzone">
             <p class="dropzone__lead">把 CSV 拖到这里，或</p>
@@ -295,7 +308,7 @@
           <div class="filecard" id="file-card" hidden></div>
         </div>
 
-        <div class="card pk-step">
+        <div class="card final-step">
           <h3 class="card__title"><span class="stepnum">2</span>选择运行方式</h3>
           <fieldset class="modes" id="mode-fieldset">
             <legend class="visually-hidden">运行方式</legend>
@@ -321,11 +334,51 @@
           <p class="locknote" id="run-lock-note" hidden>任务进行中：启动按钮、文件选择与运行方式已锁定，避免重复启动。</p>
         </div>
 
-        <div class="card pk-status" id="run-status-card">
+        <div class="card final-status" id="run-status-card">
           <h3 class="card__title">运行状态</h3>
           <div class="runstatus" id="run-status" aria-live="polite"></div>
           <div class="runresult" id="run-result"></div>
         </div>
+      </div>
+
+      <!-- 阶段 2：答案评测 -->
+      <div class="card score" id="score-card" aria-labelledby="h-score">
+        <div class="score__head">
+          <h3 class="card__title" id="h-score">阶段 2 · 答案评测</h3>
+          <button type="button" class="btn btn--ghost btn--sm" id="score-runs-refresh">刷新可评测运行</button>
+        </div>
+        <p class="card__hint">预测完成后，把教师提供的答案 CSV 提交给本机服务，对已完成的运行计算指标。答案文件只在浏览器内存中读取并提交给本机服务，不写入浏览器存储，也不会用于预测。</p>
+        <p class="ood-disclaimer score__disclaimer" id="score-disclaimer">本区指标只针对所选最终测试运行的预测结果，与首页「核心指标」的内部留出集历史结果不是同一批数据，不能相互比较或替代。</p>
+
+        <form class="score__form" id="score-form" novalidate>
+          <div class="field score__run">
+            <label for="score-run">评测哪一次运行</label>
+            <select id="score-run" aria-describedby="score-run-hint">
+              <option value="">正在读取运行历史…</option>
+            </select>
+            <p class="hint" id="score-run-hint">只列出状态为已完成的运行；页面刷新后仍可从运行历史中选择。</p>
+            <div class="score__rundetail" id="score-run-detail"></div>
+          </div>
+
+          <fieldset class="score__fieldset">
+            <legend class="score__legend">答案 CSV</legend>
+            <div class="dropzone dropzone--compact" id="answer-dropzone" role="group" aria-label="答案 CSV 文件选择">
+              <p class="dropzone__lead">把答案 CSV 拖到这里，或</p>
+              <button type="button" class="btn btn--ghost" id="pick-answer">选择答案文件</button>
+              <input type="file" id="answer-input" accept=".csv,text/csv" hidden>
+              <p class="hint">UTF-8 编码（可带 BOM），表头至少包含 <code>id</code> 与 <code>label</code>，允许其他列。样例：阶段 1 选择 <code>data/sample_input.csv</code>，这里选择 <code>data/sample_answer.csv</code>。</p>
+            </div>
+            <div class="filecard" id="answer-card" hidden></div>
+          </fieldset>
+
+          <div class="score__submit">
+            <button type="submit" class="btn btn--primary" id="score-submit" disabled aria-describedby="score-hint">提交答案并评测</button>
+            <p class="hint" id="score-hint">先完成一次预测运行，再选择答案文件。</p>
+          </div>
+        </form>
+
+        <div id="score-status"></div>
+        <div class="score__result" id="score-result" hidden></div>
       </div>
 
       <div class="card runhistory" id="run-history-card">
@@ -378,6 +431,7 @@
           <li><code>POST /api/runs</code>：请求体 <code>{filename, content, mode}</code>（<code>mode</code> 为 <code>sample</code> / <code>formal</code>），返回 <code>run_id</code>。</li>
           <li><code>GET /api/runs</code>：<code>{items: [{run_id, mode, filename, status, created_at, timing, summary}]}</code>；字段缺失时运行历史显示「—」或空状态。</li>
           <li><code>GET /api/runs/{id}</code>：<code>status</code>、<code>timing</code>、<code>summary</code>、<code>error</code>、<code>artifacts</code>；下载 <code>?kind=csv|meta|input</code>。</li>
+          <li><code>POST /api/runs/{id}/score</code>：请求体 <code>{filename, content}</code>（答案 CSV 文本）；返回 <code>{run_id, mode, input_filename, answer_filename, answer_sha256, metrics, confusion, errors}</code>。后端只读评分，不保存答案与评分结果；400 答案不合规、404 运行不存在、409 运行未成功。</li>
         </ul>
       </details>
     </div>

@@ -1,4 +1,4 @@
-"""Worker 启动与 PK 探针共用的本地封版身份口径。"""
+"""Worker 启动与最终测试探针共用的本地封版身份口径。"""
 
 import hashlib
 import json

@@ -4,7 +4,7 @@
 
 ## 范围
 
-交付一个本地浏览器工作台，兼具结果分析与正式预测操作。正式 PK 仍使用当前封版模型，不改变任何模型、校准、阈值或预测逻辑。
+交付一个本地浏览器工作台，兼具结果分析与正式预测操作。正式最终测试仍使用当前封版模型，不改变任何模型、校准、阈值或预测逻辑。
 
 - 浅色中文数据报告风格：核心指标、预测明细、错误案例、混淆矩阵、可靠性图、风险—覆盖、数据与实验血缘。
 - 支持拖入或选择 CSV、样例演练与正式运行、单任务锁、独立运行目录、真实计时、CSV 与 meta 下载。
@@ -18,7 +18,7 @@
 - `code/scripts/start_visualization.ps1`：一键拉起 worker 与界面服务，复用前校验封版身份。
 - `code/scripts/predict.py`：现有单次冷启动入口，保留用于对照。
 - 预测核心允许传入预加载 agent；默认 CLI 行为必须逐位不变。
-- 前端使用 TypeScript 源码与 esbuild 提前构建，FastAPI 只托管生成的静态 JavaScript；构建与类型检查均在开发/PK 前完成，正式运行不执行 npm、不联网。
+- 前端使用 TypeScript 源码与 esbuild 提前构建，FastAPI 只托管生成的静态 JavaScript；构建与类型检查均在开发/最终测试前完成，正式运行不执行 npm、不联网。
 - 浏览器用 FileReader 读取 CSV，JSON 上传；每次运行写入 `artifacts/ui_runs/<run_id>/`，保存输入副本及 SHA-256，不覆盖原文件。
 
 ## 计时
@@ -37,10 +37,11 @@
 - `POST /api/runs`：上传 `{filename, content, mode}`，返回 run_id；`mode` 为 `sample` 或 `formal`。
 - `GET /api/runs/{run_id}`：状态、计时、摘要、错误日志与产物路径。
 - `GET /api/runs/{run_id}/download?kind=csv|meta|input`：下载原始产物。
+- `POST /api/runs/{run_id}/score`：上传答案 `{filename, content}`，只读该次成功运行的预测产物并返回指标、混淆矩阵与错例；不重新推理、不保存答案或评分。
 
 ## 验收
 
-- 前端 TypeScript 严格类型检查与 esbuild 构建通过；构建产物已生成并纳入封版，正式 PK 不再执行构建。
+- 前端 TypeScript 严格类型检查与 esbuild 构建通过；构建产物已生成并纳入封版，正式最终测试不再执行构建。
 - UI 与 CLI 同一输入各运行 3 次，`id/pred_label/confidence` 逐行一致；输出四列固定，meta 的 7 个必需键与计时一致（常驻服务会另附运行诊断字段）。
 - 三次 median `avg_inference_ms` 差异不超过 10%，并报告 P95，不据此调整模型。
 - 输出目录自动创建；错误输入有明确失败信息；下载文件与 worker 原始产物一致。

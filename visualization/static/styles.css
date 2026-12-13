@@ -971,9 +971,9 @@ tr.row--wrong .conf__fill { background: var(--err); }
 
 .ood-rows { margin-top: var(--sp-4); overflow-x: auto; }
 
-/* --------------------------------------------------------------- 05 PK 运行 */
+/* --------------------------------------------------------------- 05最终测试运行 */
 
-.pkgrid {
+.finalgrid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: clamp(14px, 1.4vw, 22px);
@@ -981,14 +981,14 @@ tr.row--wrong .conf__fill { background: var(--err); }
 }
 
 /* 步骤 1 / 2 同排等高；状态区独占整行，结果块在宽卡片里横向排布 */
-.pk-step {
+.final-step {
   grid-column: span 6;
   align-self: stretch;
   display: flex;
   flex-direction: column;
 }
-.pk-step + .pk-step { grid-column: span 6; }
-.pk-status { grid-column: span 12; }
+.final-step + .final-step { grid-column: span 6; }
+.final-status { grid-column: span 12; }
 
 .stepnum {
   display: inline-flex;
@@ -1481,6 +1481,153 @@ tr.row--wrong .conf__fill { background: var(--err); }
 }
 .linkbar__text { flex: 1 1 auto; min-width: 0; color: var(--ink); }
 
+/* ---------------------------------------------------------------最终测试阶段条与答案评测 */
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 1vw, 16px);
+  margin-bottom: clamp(14px, 1.4vw, 22px);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--sp-3);
+  row-gap: 2px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.stage[aria-current="step"] { border-color: var(--accent-line); background: var(--accent-tint); }
+.stage__num {
+  font-size: var(--text-micro);
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.stage__name { font-weight: 600; }
+.stage__state {
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.stage[data-state="ready"] .stage__state { color: var(--accent); }
+.stage[data-state="run"] .stage__state { color: var(--accent); }
+.stage[data-state="done"] .stage__state { color: var(--pos); }
+.stage[data-state="err"] .stage__state { color: var(--err); }
+
+.score { margin-top: clamp(14px, 1.4vw, 22px); }
+
+.score__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.score__disclaimer { margin-top: var(--sp-4); }
+
+.score__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.4vw, 22px);
+  align-items: start;
+  margin-top: clamp(14px, 1.4vw, 22px);
+}
+
+.score__run { gap: var(--sp-2); }
+.score__rundetail { margin-top: var(--sp-2); }
+.score__rundetail .score__note { margin-top: var(--sp-3); }
+
+.score__fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.score__legend {
+  padding: 0;
+  margin-bottom: var(--sp-1);
+  font-size: var(--text-micro);
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+}
+
+.dropzone--compact { margin-top: 0; padding: var(--sp-4); }
+.dropzone--compact .hint { margin-top: var(--sp-3); }
+
+.score__submit {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.score__submit .hint { flex: 1 1 260px; min-width: 0; }
+
+#score-status:not(:empty) { margin-top: var(--sp-4); }
+
+.score__result {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--sp-5);
+}
+
+.score__resulthead { display: grid; gap: var(--sp-3); }
+.score__titlerow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.score__title { font-size: var(--text-lg); font-weight: 600; }
+.score__title:focus-visible { outline-offset: 4px; }
+.score__summary { color: var(--ink-2); font-size: var(--text-sm); }
+
+.score__note {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.score__note--warn { border-color: var(--warn-line); background: var(--warn-soft); color: #5f3d00; }
+
+.score__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: clamp(14px, 1.4vw, 22px);
+  align-items: start;
+}
+
+.score__conf td.is-fp,
+.score__conf td.is-fn { font-weight: 600; }
+.score__conf td.is-fp { color: var(--err); }
+.score__conf td.is-fn { color: var(--neg); }
+
+.score__tablewrap { max-height: 520px; overflow: auto; }
+.score__tablewrap .dtable thead th { position: sticky; top: 0; z-index: 2; }
+.score__errors .c-clue { width: 1%; white-space: nowrap; }
+.score__review {
+  display: block;
+  min-width: 260px;
+  max-width: 56ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+.chip--formal { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip--sample { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+
 /* --------------------------------------------------------------- 运行历史 */
 
 .runhistory { margin-top: clamp(14px, 1.4vw, 22px); }
@@ -1526,7 +1673,8 @@ tr.row--wrong .conf__fill { background: var(--err); }
 
 /* 步骤卡片在窄屏改为上下堆叠，状态区始终独占整行 */
 @media (max-width: 900px) {
-  .pk-step, .pk-step + .pk-step { grid-column: span 12; }
+  .final-step, .final-step + .final-step { grid-column: span 12; }
+  .score__form { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 760px) {
@@ -1545,6 +1693,7 @@ tr.row--wrong .conf__fill { background: var(--err); }
   .dialog__foot { flex-wrap: wrap; }
   .dialog__actions { flex-wrap: wrap; }
   .masthead h1 { font-size: var(--text-2xl); }
+  .stages { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (min-width: 1600px) {
@@ -1570,8 +1719,9 @@ tr.row--wrong .conf__fill { background: var(--err); }
   .chart-tip, .busy-note, .locknote, .datatable:not([open]) { display: none !important; }
 
   /* 输入与启动控件在纸面上没有信息量，只保留运行状态、结果与历史 */
-  .pk-step { display: none !important; }
-  .pkgrid { display: block; }
+  .final-step { display: none !important; }
+  .finalgrid { display: block; }
+  .score__form { display: none !important; }
 
   body {
     background: #fff;

@@ -10,6 +10,7 @@ import { loadPredictions, renderPredictions, resetFilters, clearChartLink, setLi
 import { loadAnalysis, renderAnalysis, renderOod } from './charts';
 import { loadProvenance, renderProvenance } from './provenance';
 import { bindRunEvents, updateRunControls, renderRunStatus, restoreRunId, resumeRun, loadRunHistory, renderRunHistory } from './run-panel';
+import { bindScoreEvents, renderScore, renderScoreDisclaimer, renderStages } from './score';
 import { bindExportButtons, bindPrintButton } from './export';
 import type { FilterKey } from './types';
 
@@ -22,6 +23,7 @@ function renderAll(): void {
   renderOod();
   renderProvenance();
   renderRunHistory();
+  renderScoreDisclaimer();
 }
 
 async function loadPredictionsAndCharts(): Promise<void> {
@@ -127,8 +129,9 @@ function bindEvents(): void {
   bindExportButtons();
   bindPrintButton();
 
-  /* PK 运行面板 */
+  /*最终测试运行面板 */
   bindRunEvents();
+  bindScoreEvents();
 }
 
 /* ---------- 章节导航 ---------- */
@@ -156,8 +159,11 @@ function initSectionNav(): void {
 /* ---------- 初始化 ---------- */
 
 function init(): void {
-  /* busy 状态变化时刷新运行控件，并在空闲时冲销运行期间挂起的渲染 */
-  setBusyHooks({ onChange: updateRunControls, onFlush: renderAll });
+  /* busy 状态变化时刷新运行控件与阶段条，并在空闲时冲销运行期间挂起的渲染 */
+  setBusyHooks({
+    onChange: () => { updateRunControls(); renderStages(); },
+    onFlush: renderAll,
+  });
 
   bindEvents();
   initSectionNav();
@@ -170,6 +176,7 @@ function init(): void {
     renderRunStatus();
   }
 
+  renderScore();
   loadAll();
 
   /* 运行进行中不额外请求历史；任务结束后由 finishRun 刷新。 */

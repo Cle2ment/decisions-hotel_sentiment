@@ -1,11 +1,11 @@
-# PK 一键验收（scripts/pk_check.py）
+# 最终测试一键验收（scripts/final_check.py）
 
-`scripts/pk_check.py` 在本机一次完成 PK 预检与验收演练：预检（不加载模型）→
+`scripts/final_check.py` 在本机一次完成最终测试预检与验收演练：预检（不加载模型）→
 常驻推理服务 → repeat 次预测 → 一致性/格式/ID 校验 → `summary.json` 与可读摘要。
-与 [PK_RUNBOOK.md](PK_RUNBOOK.md) 的手动逐步演练互补：正式 PK 前建议先跑本脚本
+与 [FINAL_RUNBOOK.md](FINAL_RUNBOOK.md) 的手动逐步演练互补：正式最终测试前建议先跑本脚本
 确认全链路，正式评测当天再按 RUNBOOK 手动执行留痕。
 
-所有产物保留在 `artifacts/pk_acceptance/<timestamp>/`，任何失败非零退出且不删除日志。
+所有产物保留在 `artifacts/final_acceptance/<timestamp>/`，任何失败非零退出且不删除日志。
 
 ## 1. 启动与使用方式
 
@@ -18,7 +18,7 @@
 在 `code/` 下执行（PowerShell / bash 均可）：
 
 ```bash
-uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --device cuda --cuda-graph
+uv run python scripts/final_check.py --input ../data/sample_input.csv --repeat 3 --device cuda --cuda-graph
 ```
 
 参数：
@@ -42,7 +42,7 @@ uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --
 
 ### 阶段 1：预检（不加载模型）
 
-- 资产存在性 + SHA-256（哈希记录进 `summary.json`，供 PK 日留档比对）：
+- 资产存在性 + SHA-256（哈希记录进 `summary.json`，供最终测试日留档比对）：
   - `artifacts/final/laya/head.pt`、`config.json`、`temperature.json`、
     `direction_calibration/direction_isotonic.joblib`；
   - `artifacts/final/baseline/baseline_tfidf_logreg.joblib` 与其 `config.json`；
@@ -54,7 +54,7 @@ uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --
   **id 按字符串保留**——用与预测管线相同的 pandas 口径复核，纯数字 id 的前导零/
   数字格式漂移（如 `0007` → `7`）直接报错，而不是等到输出比对才发现；同时统计
   空评论条数（与 `predict.is_empty_review` 同一口径）。
-- 输出目录 `artifacts/pk_acceptance/<timestamp>/` 可写（写入探测文件验证）。
+- 输出目录 `artifacts/final_acceptance/<timestamp>/` 可写（写入探测文件验证）。
 
 ### 阶段 2：常驻推理服务（默认 127.0.0.1:8766）
 
@@ -100,7 +100,7 @@ uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --
 ## 3. 输出目录
 
 ```text
-artifacts/pk_acceptance/<timestamp>/
+artifacts/final_acceptance/<timestamp>/
 ├── summary.json            # 机器可读汇总：passed、资产哈希、运行时、服务计时、逐次耗时、校验结果
 ├── summary.txt             # 面向人的验收摘要（与终端输出一致）
 ├── service.log             # 服务 stdout/stderr（启动失败先看这里；复用服务时无此文件）
@@ -145,12 +145,12 @@ artifacts/pk_acceptance/<timestamp>/
 预检与汇总逻辑的单元测试不依赖 GPU、不启动服务、不联网：
 
 ```bash
-uv run pytest tests/test_pk_check.py -q
+uv run pytest tests/test_final_check.py -q
 uv run ruff check .
 uv run ty check src tests
 ```
 
-完整回归见 [PK_RUNBOOK.md](PK_RUNBOOK.md) 第 9 节；服务协议细节见
+完整回归见 [FINAL_RUNBOOK.md](FINAL_RUNBOOK.md) 第 9 节；服务协议细节见
 [VISUALIZATION_PROTOCOL.md](VISUALIZATION_PROTOCOL.md)。
 
 ## 7. 本次验收记录（2026-12-13）
@@ -159,7 +159,7 @@ uv run ty check src tests
 
 ```powershell
 Set-Location code
-uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --device cuda --cuda-graph --port 18766
+uv run python scripts/final_check.py --input ../data/sample_input.csv --repeat 3 --device cuda --cuda-graph --port 18766
 ```
 
 结果：**验收通过**。输入 10 行，空评论 0；三次 `id/pred_label/confidence` 一致，格式检查通过，输出 ID 与输入逐字一致。
@@ -167,6 +167,6 @@ uv run python scripts/pk_check.py --input ../data/sample_input.csv --repeat 3 --
 - 服务启动总耗时 12.18s：模型加载 5.12s、预热 1.4987s、CUDA Graph 捕获 0.571s。
 - 三次 `avg_inference_ms`：13.99 / 13.65 / 13.49 ms，均值 13.71 ms。
 - 三次总墙钟：1.3168 / 1.2564 / 1.2902s。
-- 证据目录：`artifacts/pk_acceptance/20261213-170447/`（含 `summary.json`、`summary.txt`、三次 CSV/meta、服务与格式检查日志）。
+- 证据目录：`artifacts/final_acceptance/20261213-170447/`（含 `summary.json`、`summary.txt`、三次 CSV/meta、服务与格式检查日志）。
 - 脚本启动的服务已清理，端口 18766 无遗留监听进程。
 

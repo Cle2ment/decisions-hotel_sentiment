@@ -536,6 +536,16 @@
       csvStats: null,
       csvError: "",
       metaJson: null
+    },
+    score: {
+      file: null,
+      selectedRunId: null,
+      preferredRunId: null,
+      phase: "idle",
+      errorStatus: null,
+      errorDetail: "",
+      result: null,
+      requestSeq: 0
     }
   };
   var busyHooks = {};
@@ -3590,6 +3600,21 @@
     if (!issues.length) issues.push({ level: "ok", text: dataRows.length + " \u6761\u8BB0\u5F55\uFF0C\u5217\u540D\u4E0E\u683C\u5F0F\u7B26\u5408\u8981\u6C42\u3002" });
     return { header, n: dataRows.length, issues, fatal: issues.some((i) => i.level === "fatal") };
   }
+  var LEVEL_TEXT = { fatal: "\u9519\u8BEF", warn: "\u6CE8\u610F", ok: "\u901A\u8FC7" };
+  var LEVEL_CHIP = { fatal: "chip--err", warn: "chip--warn", ok: "chip--ok" };
+  function issueList(issues) {
+    const ul = h("ul", { class: "filecard__issues" });
+    issues.forEach((issue) => {
+      const li = h("li", { class: "is-" + issue.level });
+      li.appendChild(h("span", {
+        class: "chip " + (LEVEL_CHIP[issue.level] || "chip--muted"),
+        text: LEVEL_TEXT[issue.level] || "\u63D0\u793A"
+      }));
+      li.appendChild(h("span", { text: issue.text }));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
   function renderFileCard() {
     const card = $("#file-card");
     const f = state.run.file;
@@ -3606,21 +3631,7 @@
     appendKv(dl, "\u8868\u5934", f.info && f.info.header.length ? f.info.header.join(" , ") : "\u2014", "is-mono");
     appendKv(dl, "SHA-256\uFF08\u6D4F\u89C8\u5668\u8BA1\u7B97\uFF09", f.sha256 || "\u5F53\u524D\u73AF\u5883\u4E0D\u652F\u6301\u8BA1\u7B97", "is-mono");
     card.appendChild(dl);
-    if (f.info && f.info.issues.length) {
-      const ul = h("ul", { class: "filecard__issues" });
-      const LEVEL_TEXT = { fatal: "\u9519\u8BEF", warn: "\u6CE8\u610F", ok: "\u901A\u8FC7" };
-      const LEVEL_CHIP = { fatal: "chip--err", warn: "chip--warn", ok: "chip--ok" };
-      f.info.issues.forEach((issue) => {
-        const li = h("li", { class: "is-" + issue.level });
-        li.appendChild(h("span", {
-          class: "chip " + (LEVEL_CHIP[issue.level] || "chip--muted"),
-          text: LEVEL_TEXT[issue.level] || "\u63D0\u793A"
-        }));
-        li.appendChild(h("span", { text: issue.text }));
-        ul.appendChild(li);
-      });
-      card.appendChild(ul);
-    }
+    if (f.info && f.info.issues.length) card.appendChild(issueList(f.info.issues));
   }
   function updateRunControls() {
     const r = state.run;
@@ -4132,6 +4143,7 @@
     setBusy(false);
     renderRunStatus();
     renderRunResult();
+    if (phase === "success" && r.runId && runFinishedListener) runFinishedListener(r.runId);
     void loadRunHistory();
   }
   async function loadRunArtifacts(runId) {
@@ -4161,6 +4173,17 @@
   var historyItems = [];
   var historyError = null;
   var historyLoaded = false;
+  var historyListener = null;
+  var runFinishedListener = null;
+  function getRunHistory() {
+    return { items: historyItems, loaded: historyLoaded, error: historyError };
+  }
+  function setHistoryListener(fn) {
+    historyListener = fn;
+  }
+  function setRunFinishedListener(fn) {
+    runFinishedListener = fn;
+  }
   function mapStatusKey(raw) {
     const key = raw ? raw.trim().toLowerCase() : "";
     return Object.prototype.hasOwnProperty.call(STATUS_MAP, key) ? STATUS_MAP[key] : "unknown";
@@ -4411,13 +4434,13 @@
     )));
     const tb = h("tbody");
     items.forEach((it) => {
-      const modeText = it.mode === "sample" ? "\u6837\u4F8B\u6F14\u7EC3" : it.mode === "formal" ? "\u6B63\u5F0F\u8FD0\u884C" : it.mode || "\u2014";
+      const modeText2 = it.mode === "sample" ? "\u6837\u4F8B\u6F14\u7EC3" : it.mode === "formal" ? "\u6B63\u5F0F\u8FD0\u884C" : it.mode || "\u2014";
       const timeText = it.finishedAt ? fmtTimeText(it.finishedAt) : it.createdAt ? fmtTimeText(it.createdAt) + "\uFF08\u521B\u5EFA\uFF09" : "\u2014";
       tb.appendChild(h(
         "tr",
         null,
         h("th", { scope: "row", class: "is-mono", title: it.runId || "", text: it.filename || it.runId || "\u2014" }),
-        h("td", { class: "is-text", text: modeText }),
+        h("td", { class: "is-text", text: modeText2 }),
         h("td", { class: "is-text" }, statusPill(it.status, it.statusRaw)),
         h("td", { class: "is-text", text: timeText }),
         h("td", { text: it.wallSec === null ? "\u2014" : fmtSec(it.wallSec) }),
@@ -4493,6 +4516,7 @@
     }
     historyLoaded = true;
     renderRunHistory();
+    if (historyListener) historyListener();
   }
   async function handleFile(file) {
     const r = state.run;
@@ -4580,6 +4604,865 @@
     });
   }
 
+  // src/score.ts
+  function inspectAnswer(text, hasBom) {
+    const bom = !!hasBom || text.charCodeAt(0) === 65279;
+    const rows = parseCSV(text).filter((r) => r.some((c) => c.trim() !== ""));
+    if (!rows.length) {
+      return { header: [], n: 0, hasBom: bom, issues: [{ level: "fatal", text: "\u6587\u4EF6\u4E3A\u7A7A\uFF0C\u672A\u627E\u5230\u4EFB\u4F55\u5185\u5BB9\u3002" }], fatal: true };
+    }
+    const header = rows[0].map((c) => c.trim());
+    const lower = header.map((c) => c.toLowerCase());
+    const idIdx = lower.indexOf("id");
+    const labelIdx = lower.indexOf("label");
+    const dataRows = rows.slice(1);
+    const issues = [];
+    if (idIdx < 0 || labelIdx < 0) {
+      issues.push({ level: "fatal", text: "\u8868\u5934\u5FC5\u987B\u81F3\u5C11\u5305\u542B id \u4E0E label \u4E24\u5217\uFF1B\u5F53\u524D\u8868\u5934\uFF1A" + (header.join(" , ") || "\uFF08\u7A7A\uFF09") });
+    }
+    if (!dataRows.length) issues.push({ level: "fatal", text: "\u6CA1\u6709\u6570\u636E\u884C\u3002" });
+    if (idIdx >= 0 && labelIdx >= 0) {
+      const seen = /* @__PURE__ */ new Set();
+      let dup = 0;
+      let emptyId = 0;
+      let emptyLabel = 0;
+      let unknown = 0;
+      dataRows.forEach((r) => {
+        const id = (r[idIdx] || "").trim();
+        if (!id) emptyId += 1;
+        if (seen.has(id)) dup += 1;
+        else seen.add(id);
+        const raw = (r[labelIdx] || "").trim();
+        if (!raw) emptyLabel += 1;
+        else if (normalizeLabel(raw).code === null) unknown += 1;
+      });
+      if (emptyId) issues.push({ level: "warn", text: "\u6709 " + emptyId + " \u6761\u8BB0\u5F55\u7F3A\u5C11 id\uFF0C\u670D\u52A1\u7AEF\u4F1A\u6309\u683C\u5F0F\u9519\u8BEF\u5904\u7406\u3002" });
+      if (dup) issues.push({ level: "warn", text: "\u68C0\u6D4B\u5230 " + dup + " \u4E2A\u91CD\u590D id\uFF0C\u670D\u52A1\u7AEF\u4F1A\u6309\u683C\u5F0F\u9519\u8BEF\u5904\u7406\u3002" });
+      if (emptyLabel) issues.push({ level: "warn", text: "\u6709 " + emptyLabel + " \u6761\u8BB0\u5F55\u7F3A\u5C11 label\u3002" });
+      if (unknown) issues.push({ level: "warn", text: "\u6709 " + unknown + " \u6761 label \u4E0D\u662F 0 / 1 \u6216\u6B63\u8D1F\u5411\u5199\u6CD5\uFF0C\u8BF7\u786E\u8BA4\u7B54\u6848\u6587\u4EF6\u3002" });
+    }
+    if (text.indexOf("\uFFFD") >= 0) issues.push({ level: "warn", text: "\u6587\u4EF6\u4F3C\u4E4E\u4E0D\u662F UTF-8 \u7F16\u7801\uFF0C\u53EF\u80FD\u5BFC\u81F4\u89E3\u6790\u5931\u8D25\u3002" });
+    if (!issues.some((i) => i.level === "fatal" || i.level === "warn")) {
+      issues.push({ level: "ok", text: dataRows.length + " \u6761\u8BB0\u5F55\uFF0C\u8868\u5934\u5305\u542B id \u4E0E label\u3002" });
+    }
+    if (bom) issues.push({ level: "ok", text: "\u68C0\u6D4B\u5230 UTF-8 BOM\uFF1A\u5C06\u539F\u6837\u63D0\u4EA4\uFF0C\u670D\u52A1\u7AEF\u4F1A\u81EA\u52A8\u5265\u79BB\u3002" });
+    return { header, n: dataRows.length, hasBom: bom, issues, fatal: issues.some((i) => i.level === "fatal") };
+  }
+  function parseErrorRow(raw, index) {
+    const r = isObj(raw) ? raw : {};
+    const id = str(pick(r, "id", "sample_id", "row_id"));
+    const label = normalizeLabel(pick(r, "label", "true_label", "y_true"));
+    const pred = normalizeLabel(pick(r, "pred_label", "prediction", "pred", "y_pred"));
+    let kind = null;
+    if (label.code === 0 && pred.code === 1) kind = "fp";
+    else if (label.code === 1 && pred.code === 0) kind = "fn";
+    return {
+      id: id === null ? "#" + (index + 1) : id,
+      review: str(pick(r, "review", "text", "comment")) || "",
+      label,
+      pred,
+      conf: num(pick(r, "confidence", "conf", "probability", "prob")),
+      latency: num(pick(r, "latency_ms", "latency")),
+      negation: toBool(pick(r, "has_negation", "negation")),
+      contrast: toBool(pick(r, "has_contrast", "contrast")),
+      kind
+    };
+  }
+  function parseLatency2(raw) {
+    const lat = isObj(raw) ? raw : {};
+    return {
+      mean: num(pick(lat, "mean_ms", "avg_ms", "mean", "avg")),
+      median: num(pick(lat, "median_ms", "p50_ms", "median")),
+      p95: num(pick(lat, "p95_ms", "p95")),
+      min: num(pick(lat, "min_ms", "min")),
+      max: num(pick(lat, "max_ms", "max")),
+      count: num(pick(lat, "count", "n"))
+    };
+  }
+  function parseScore(raw, requestRunId, requestAnswerName) {
+    const root = isObj(raw) ? raw : {};
+    const m = firstObj(root, ["metrics", "result"]) || {};
+    const conf = firstObj(root, ["confusion", "confusion_matrix"]) || {};
+    const errors = (firstArray(root, ["errors", "error_rows", "mistakes"]) || []).map(parseErrorRow);
+    const metrics = {
+      n: num(pick(m, "n_samples", "num_samples", "n", "count")),
+      accuracy: num(pick(m, "accuracy", "acc")),
+      macroF1: num(pick(m, "macro_f1", "macroF1", "f1_macro")),
+      negRecall: num(pick(m, "negative_recall", "recall_negative", "neg_recall")),
+      posRecall: num(pick(m, "positive_recall", "recall_positive", "pos_recall")),
+      ece: num(pick(m, "ece")),
+      eceBins: num(pick(m, "ece_n_bins", "n_bins", "ece_bins")),
+      latency: parseLatency2(pick(m, "latency", "latency_ms", "timing"))
+    };
+    const confusion = {
+      tn: num(pick(conf, "tn")),
+      fp: num(pick(conf, "fp")),
+      fn: num(pick(conf, "fn")),
+      tp: num(pick(conf, "tp"))
+    };
+    return {
+      runId: str(pick(root, "run_id", "id", "runId")),
+      mode: str(pick(root, "mode", "run_mode")),
+      inputFilename: str(pick(root, "input_filename", "filename", "input_name")),
+      answerFilename: str(pick(root, "answer_filename", "answer_name")),
+      answerSha256: str(pick(root, "answer_sha256", "sha256")),
+      metrics,
+      confusion,
+      errors,
+      raw: root,
+      requestRunId,
+      requestAnswerName
+    };
+  }
+  function modeText(mode) {
+    if (mode === "formal") return "\u6B63\u5F0F\u8FD0\u884C";
+    if (mode === "sample") return "\u6837\u4F8B\u6F14\u7EC3";
+    return mode || "\u2014";
+  }
+  function modeChip(mode) {
+    if (mode === "formal") return h("span", { class: "chip chip--formal", text: "\u6B63\u5F0F\u8FD0\u884C" });
+    if (mode === "sample") return h("span", { class: "chip chip--sample", text: "\u6837\u4F8B\u6F14\u7EC3" });
+    return h("span", { class: "chip chip--muted", text: mode || "\u2014" });
+  }
+  function fmtTime(iso) {
+    if (!iso) return null;
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return iso;
+    const d = new Date(ms);
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function stamp2() {
+    const d = /* @__PURE__ */ new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function safeName(value) {
+    return value.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "run";
+  }
+  function countText(v) {
+    return v === null ? "\u2014" : fmtInt(v);
+  }
+  function scoreErrorText(status, detail) {
+    const d = detail || "\u540E\u7AEF\u672A\u8FD4\u56DE\u9519\u8BEF\u8BF4\u660E";
+    if (status === 400) return "\u7B54\u6848\u6587\u4EF6\u4E0D\u7B26\u5408\u8981\u6C42\uFF1A" + d + "\u3002\u8BF7\u6838\u5BF9\u8868\u5934\u662F\u5426\u5305\u542B id \u4E0E label\uFF0C\u4EE5\u53CA id \u662F\u5426\u4E0E\u8BE5\u6B21\u8FD0\u884C\u7684\u8F93\u5165\u4E00\u81F4\u3002";
+    if (status === 404) return "\u627E\u4E0D\u5230\u8FD9\u6B21\u8FD0\u884C\uFF0C\u6216\u672C\u673A\u670D\u52A1\u5C1A\u672A\u63D0\u4F9B\u7B54\u6848\u8BC4\u6D4B\u63A5\u53E3\uFF1A" + d + "\u3002\u8BF7\u5237\u65B0\u53EF\u8BC4\u6D4B\u8FD0\u884C\u540E\u91CD\u8BD5\u3002";
+    if (status === 409) return "\u8FD9\u6B21\u8FD0\u884C\u5F53\u524D\u4E0D\u80FD\u8BC4\u6D4B\uFF1A" + d + "\u3002\u8BF7\u786E\u8BA4\u8FD0\u884C\u5DF2\u5B8C\u6210\uFF0C\u4E14\u672C\u673A\u670D\u52A1\u6CA1\u6709\u5176\u4ED6\u4EFB\u52A1\u5360\u7528\u3002";
+    return "\u8BC4\u6D4B\u5931\u8D25\uFF1A" + d;
+  }
+  var runsSignature = "";
+  var runsDirty = false;
+  function scoreRunOptions() {
+    const s2 = state.score;
+    const snap = getRunHistory();
+    const r = state.run;
+    const currentId = r.phase === "success" && r.runId ? r.runId : null;
+    const out = [];
+    recentSuccessful(snap.items, snap.items.length).forEach((it) => {
+      if (!it.runId) return;
+      out.push({
+        runId: it.runId,
+        mode: it.mode,
+        filename: it.filename,
+        finishedAt: it.finishedAt,
+        createdAt: it.createdAt,
+        timeMs: it.timeMs,
+        rows: it.rows,
+        isCurrent: it.runId === currentId,
+        isPreferred: false
+      });
+    });
+    if (currentId && !out.some((o) => o.runId === currentId)) {
+      out.unshift({
+        runId: currentId,
+        mode: r.mode,
+        filename: r.file ? r.file.name : null,
+        finishedAt: null,
+        createdAt: null,
+        timeMs: null,
+        rows: r.csvStats ? r.csvStats.n : null,
+        isCurrent: true,
+        isPreferred: false
+      });
+    }
+    let preferred = null;
+    if (s2.preferredRunId && out.some((o) => o.runId === s2.preferredRunId)) {
+      preferred = s2.preferredRunId;
+    } else if (out.length) {
+      let best = out[0];
+      out.forEach((o) => {
+        if (o.timeMs !== null && (best.timeMs === null || o.timeMs > best.timeMs)) best = o;
+      });
+      preferred = best.runId;
+    }
+    out.forEach((o) => {
+      o.isPreferred = o.runId === preferred;
+    });
+    return out;
+  }
+  function runOptionLabel(o) {
+    const tag = o.isCurrent ? "\uFF08\u672C\u6B21\u8FD0\u884C\uFF0C\u63A8\u8350\uFF09" : o.isPreferred ? "\uFF08\u6700\u8FD1\u5B8C\u6210\uFF09" : "";
+    return modeText(o.mode) + " \xB7 " + (o.filename || "\u672A\u547D\u540D\u8F93\u5165") + " \xB7 " + o.runId + tag;
+  }
+  function renderScoreRuns(options) {
+    const select = $("#score-run");
+    if (!select) return;
+    const s2 = state.score;
+    const signature = options.map((o) => [o.runId, o.mode || "", o.filename || "", o.isCurrent ? "1" : "0", o.isPreferred ? "1" : "0"].join("|")).join("~");
+    if (signature !== runsSignature || select.options.length !== options.length) {
+      runsSignature = signature;
+      clear(select);
+      if (!options.length) select.appendChild(h("option", { value: "", text: "\u6682\u65E0\u53EF\u8BC4\u6D4B\u7684\u8FD0\u884C" }));
+      options.forEach((o) => select.appendChild(h("option", { value: o.runId, text: runOptionLabel(o) })));
+    }
+    let next = null;
+    if (s2.selectedRunId && options.some((o) => o.runId === s2.selectedRunId)) next = s2.selectedRunId;
+    else if (options.length) next = (options.find((o) => o.isPreferred) || options[0]).runId;
+    s2.selectedRunId = next;
+    select.value = next || "";
+  }
+  function renderRunDetail(run) {
+    const box = $("#score-run-detail");
+    if (!box) return;
+    clear(box);
+    if (!run) return;
+    const dl = h("dl", { class: "kv kv--compact" });
+    appendKv(dl, "\u8F93\u5165\u6587\u4EF6", run.filename, "is-mono");
+    appendKv(dl, "\u8FD0\u884C ID", run.runId, "is-mono");
+    dl.appendChild(h("dt", { text: "\u8FD0\u884C\u65B9\u5F0F" }));
+    dl.appendChild(h("dd", null, modeChip(run.mode)));
+    appendKv(dl, "\u5B8C\u6210\u65F6\u95F4", fmtTime(run.finishedAt));
+    if (!run.finishedAt) appendKv(dl, "\u521B\u5EFA\u65F6\u95F4", fmtTime(run.createdAt));
+    appendKv(dl, "\u8BB0\u5F55\u6570", run.rows === null ? null : fmtInt(run.rows), "is-num");
+    box.appendChild(dl);
+    if (run.mode === "sample") {
+      box.appendChild(h("p", {
+        class: "score__note score__note--warn",
+        text: "\u6240\u9009\u8FD0\u884C\u662F\u6837\u4F8B\u6F14\u7EC3\uFF1A\u8BC4\u6D4B\u7ED3\u679C\u53EA\u7528\u4E8E\u9A8C\u8BC1\u6D41\u7A0B\uFF0C\u4E0D\u4EE3\u8868\u6B63\u5F0F\u6210\u7EE9\u3002"
+      }));
+    }
+  }
+  function renderAnswerCard() {
+    const card = $("#answer-card");
+    if (!card) return;
+    const f = state.score.file;
+    clear(card);
+    if (!f) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    card.appendChild(h("p", { class: "filecard__name", text: f.name }));
+    const dl = h("dl", { class: "kv kv--compact", style: "margin-top:.5rem" });
+    appendKv(dl, "\u5927\u5C0F", fmtBytes(f.size), "is-num");
+    appendKv(dl, "\u8BB0\u5F55\u6570", fmtInt(f.info.n), "is-num");
+    appendKv(dl, "\u8868\u5934", f.info.header.length ? f.info.header.join(" , ") : "\u2014", "is-mono");
+    appendKv(dl, "SHA-256\uFF08\u6D4F\u89C8\u5668\u8BA1\u7B97\uFF09", f.sha256 || "\u5F53\u524D\u73AF\u5883\u4E0D\u652F\u6301\u8BA1\u7B97", "is-mono");
+    card.appendChild(dl);
+    if (f.info.issues.length) card.appendChild(issueList(f.info.issues));
+  }
+  function updateScoreControls(options) {
+    const s2 = state.score;
+    const scoring = s2.phase === "scoring";
+    const run = options.find((o) => o.runId === s2.selectedRunId) || null;
+    const file = s2.file;
+    const valid = !!file && !!file.text && !file.info.fatal;
+    const submit = $("#score-submit");
+    submit.disabled = scoring || !run || !valid;
+    submit.textContent = scoring ? "\u8BC4\u6D4B\u4E2D\u2026" : "\u63D0\u4EA4\u7B54\u6848\u5E76\u8BC4\u6D4B";
+    $("#pick-answer").disabled = scoring;
+    $("#answer-input").disabled = scoring;
+    $("#score-runs-refresh").disabled = scoring;
+    $("#score-run").disabled = scoring || !options.length;
+    $("#answer-dropzone").classList.toggle("is-disabled", scoring);
+    $("#score-card").setAttribute("aria-busy", scoring ? "true" : "false");
+    const hint = $("#score-hint");
+    if (scoring) hint.textContent = "\u8BC4\u6D4B\u8FDB\u884C\u4E2D\uFF0C\u6682\u65F6\u4E0D\u80FD\u66F4\u6362\u8FD0\u884C\u6216\u7B54\u6848\u6587\u4EF6\u3002";
+    else if (!options.length) hint.textContent = "\u8FD8\u6CA1\u6709\u53EF\u8BC4\u6D4B\u7684\u6210\u529F\u8FD0\u884C\uFF1A\u8BF7\u5148\u5728\u9636\u6BB5 1 \u5B8C\u6210\u4E00\u6B21\u9884\u6D4B\u3002";
+    else if (!run) hint.textContent = "\u8BF7\u9009\u62E9\u8981\u8BC4\u6D4B\u7684\u8FD0\u884C\u3002";
+    else if (!file) hint.textContent = "\u9009\u62E9\u7B54\u6848 CSV \u540E\u5373\u53EF\u63D0\u4EA4\u8BC4\u6D4B\u3002";
+    else if (!valid) hint.textContent = "\u7B54\u6848\u6587\u4EF6\u672A\u901A\u8FC7\u683C\u5F0F\u68C0\u67E5\uFF0C\u65E0\u6CD5\u63D0\u4EA4\u3002";
+    else hint.textContent = "\u5C06\u7528\u6240\u9009\u7B54\u6848\u8BC4\u6D4B\u8FD0\u884C " + run.runId + "\uFF08" + modeText(run.mode) + "\uFF09\u3002\u8BC4\u6D4B\u53EA\u8BFB\u53D6\u8BE5\u6B21\u8FD0\u884C\u7684\u9884\u6D4B\u7ED3\u679C\u3002";
+  }
+  function renderScoreStatus(options) {
+    const box = $("#score-status");
+    if (!box) return;
+    const s2 = state.score;
+    if (s2.phase === "scoring") {
+      renderState(box, {
+        kind: "loading",
+        title: "\u6B63\u5728\u8BC4\u6D4B\u2026",
+        message: "\u6B63\u5728\u7528\u7B54\u6848\u6587\u4EF6\u8BC4\u6D4B\u8FD0\u884C " + (s2.selectedRunId || "\u2014") + "\uFF0C\u5B8C\u6210\u540E\u81EA\u52A8\u663E\u793A\u6307\u6807\u3002"
+      });
+      return;
+    }
+    if (s2.phase === "error") {
+      renderState(box, {
+        kind: "error",
+        title: "\u8BC4\u6D4B\u5931\u8D25",
+        message: scoreErrorText(s2.errorStatus, s2.errorDetail),
+        detail: s2.errorStatus ? "HTTP " + s2.errorStatus : "",
+        retry: () => {
+          void submitScore();
+        }
+      });
+      return;
+    }
+    if (options.length) {
+      clear(box);
+      return;
+    }
+    const snap = getRunHistory();
+    if (!snap.loaded) {
+      renderState(box, { kind: "loading" });
+      return;
+    }
+    if (snap.error) {
+      renderState(box, {
+        kind: "error",
+        title: "\u8BFB\u53D6\u53EF\u8BC4\u6D4B\u8FD0\u884C\u5931\u8D25",
+        message: snap.error,
+        retry: () => {
+          void loadRunHistory();
+        }
+      });
+      return;
+    }
+    renderState(box, {
+      kind: "empty",
+      title: "\u8FD8\u6CA1\u6709\u53EF\u8BC4\u6D4B\u7684\u6210\u529F\u8FD0\u884C",
+      message: "\u5148\u5728\u9636\u6BB5 1 \u5B8C\u6210\u4E00\u6B21\u9884\u6D4B\u8FD0\u884C\uFF1B\u9875\u9762\u5237\u65B0\u540E\uFF0C\u4E5F\u53EF\u4EE5\u4ECE\u8FD0\u884C\u5386\u53F2\u91CC\u9009\u62E9\u5DF2\u5B8C\u6210\u7684\u8FD0\u884C\u3002"
+    });
+  }
+  function labelChip2(label) {
+    if (label.code === 0) return h("span", { class: "chip chip--neg", text: "\u8D1F\u5411" });
+    if (label.code === 1) return h("span", { class: "chip chip--pos", text: "\u6B63\u5411" });
+    if (label.text && label.text !== "\u2014") return h("span", { class: "chip chip--muted", text: label.text });
+    return h("span", { class: "muted", text: "\u2014" });
+  }
+  function kindChip(kind) {
+    if (kind === "fp") return h("span", { class: "chip chip--err", title: "FP\uFF1A\u771F\u5B9E\u8D1F\u5411\uFF0C\u88AB\u9884\u6D4B\u4E3A\u6B63\u5411", text: "FP" });
+    if (kind === "fn") return h("span", { class: "chip chip--neg", title: "FN\uFF1A\u771F\u5B9E\u6B63\u5411\uFF0C\u88AB\u9884\u6D4B\u4E3A\u8D1F\u5411", text: "FN" });
+    return h("span", { class: "muted", text: "\u2014" });
+  }
+  function metricCard(spec) {
+    const el = h("article", {
+      class: "metric" + (spec.primary ? " metric--primary" : "") + (spec.wide ? " metric--wide" : "") + (spec.value === null ? " metric--missing" : "")
+    });
+    el.appendChild(h("p", { class: "metric__label", text: spec.label }));
+    el.appendChild(h("p", { class: "metric__value", text: spec.value === null ? "\u2014" : spec.fmt(spec.value) }));
+    el.appendChild(h("p", { class: "metric__sub", text: spec.sub }));
+    return el;
+  }
+  function recallSub(value, support, supportLabel, errLabel, errCount) {
+    if (value === null) return "\u540E\u7AEF\u672A\u63D0\u4F9B";
+    const parts = [fmtPct(value)];
+    if (support !== null) parts.push(supportLabel + " " + fmtInt(support) + " \u6761");
+    if (errCount !== null) parts.push(errLabel + " " + fmtInt(errCount));
+    return parts.join(" \xB7 ");
+  }
+  function metricCards(r) {
+    const m = r.metrics;
+    const c = r.confusion;
+    const lat = m.latency;
+    const negSupport = c.tn !== null && c.fp !== null ? c.tn + c.fp : null;
+    const posSupport = c.tp !== null && c.fn !== null ? c.tp + c.fn : null;
+    const specs = [
+      {
+        label: "Macro-F1",
+        primary: true,
+        value: m.macroF1,
+        fmt: fmt4,
+        sub: m.macroF1 === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(m.macroF1) + " \xB7 \u4E24\u7C7B\u7B49\u6743"
+      },
+      {
+        label: "Accuracy",
+        primary: true,
+        value: m.accuracy,
+        fmt: fmt4,
+        sub: m.accuracy === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(m.accuracy) + (m.n === null ? "" : " \xB7 " + fmtInt(m.n) + " \u6761")
+      },
+      {
+        label: "ECE",
+        primary: true,
+        value: m.ece,
+        fmt: fmt4,
+        sub: m.ece === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : (m.eceBins === null ? "\u5206\u7BB1\u6570\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtInt(m.eceBins) + " \u4E2A\u7B49\u5BBD\u7BB1") + " \xB7 \u8D8A\u4F4E\u8D8A\u597D"
+      },
+      {
+        label: "\u8D1F\u7C7B\u53EC\u56DE",
+        wide: true,
+        value: m.negRecall,
+        fmt: fmt4,
+        sub: recallSub(m.negRecall, negSupport, "\u8D1F\u7C7B", "FP", c.fp)
+      },
+      {
+        label: "\u6B63\u7C7B\u53EC\u56DE",
+        wide: true,
+        value: m.posRecall,
+        fmt: fmt4,
+        sub: recallSub(m.posRecall, posSupport, "\u6B63\u7C7B", "FN", c.fn)
+      },
+      {
+        label: "\u5355\u6761\u8017\u65F6",
+        wide: true,
+        value: lat.mean,
+        fmt: (v) => fmtMs(v) + " ms",
+        sub: lat.mean === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : "\u4E2D\u4F4D " + (lat.median === null ? "\u2014" : fmtMs(lat.median) + " ms") + " \xB7 P95 " + (lat.p95 === null ? "\u2014" : fmtMs(lat.p95) + " ms")
+      },
+      {
+        label: "\u6837\u672C\u6570",
+        wide: true,
+        value: m.n,
+        fmt: fmtInt,
+        sub: negSupport !== null && posSupport !== null ? "\u8D1F " + fmtInt(negSupport) + " / \u6B63 " + fmtInt(posSupport) : "\u672C\u6B21\u8BC4\u6D4B\u6837\u672C"
+      }
+    ];
+    const grid = h("div", { class: "metrics score__metrics" });
+    specs.forEach((spec) => grid.appendChild(metricCard(spec)));
+    return grid;
+  }
+  function confusionBlock(c) {
+    const block = h("div", { class: "resultblock" });
+    block.appendChild(h("p", { class: "resultblock__title", text: "\u6DF7\u6DC6\u77E9\u9635\uFF08\u884C = \u771F\u5B9E\uFF0C\u5217 = \u9884\u6D4B\uFF09" }));
+    const table = h("table", { class: "minitable score__conf" });
+    table.appendChild(h("caption", { class: "visually-hidden", text: "\u6DF7\u6DC6\u77E9\u9635\uFF1A\u884C\u662F\u771F\u5B9E\u6807\u7B7E\uFF0C\u5217\u662F\u9884\u6D4B\u6807\u7B7E\u3002" }));
+    table.appendChild(h("thead", null, h(
+      "tr",
+      null,
+      h("th", { scope: "col" }, h("span", { class: "visually-hidden", text: "\u771F\u5B9E\u6807\u7B7E" })),
+      h("th", { scope: "col", text: "\u9884\u6D4B\u8D1F\u5411" }),
+      h("th", { scope: "col", text: "\u9884\u6D4B\u6B63\u5411" })
+    )));
+    const tb = h("tbody");
+    tb.appendChild(h(
+      "tr",
+      null,
+      h("th", { scope: "row", text: "\u771F\u5B9E\u8D1F\u5411" }),
+      h("td", { text: countText(c.tn) }),
+      h("td", { class: "is-fp", text: countText(c.fp) })
+    ));
+    tb.appendChild(h(
+      "tr",
+      null,
+      h("th", { scope: "row", text: "\u771F\u5B9E\u6B63\u5411" }),
+      h("td", { class: "is-fn", text: countText(c.fn) }),
+      h("td", { text: countText(c.tp) })
+    ));
+    table.appendChild(tb);
+    block.appendChild(table);
+    block.appendChild(h("p", { class: "hint", text: "FP\uFF1A\u771F\u5B9E\u8D1F\u5411\uFF0C\u88AB\u9884\u6D4B\u4E3A\u6B63\u5411\u3002FN\uFF1A\u771F\u5B9E\u6B63\u5411\uFF0C\u88AB\u9884\u6D4B\u4E3A\u8D1F\u5411\u3002" }));
+    return block;
+  }
+  function latencyBlock(lat) {
+    const block = h("div", { class: "resultblock" });
+    block.appendChild(h("p", { class: "resultblock__title", text: "\u9010\u6761\u8017\u65F6\uFF08ms\uFF09" }));
+    const table = h("table", { class: "minitable score__lat" });
+    table.appendChild(h("caption", { class: "visually-hidden", text: "\u9010\u6761\u8017\u65F6\u7EDF\u8BA1\uFF1A\u5E73\u5747\u3001\u4E2D\u4F4D\u3001P95\u3001\u6700\u5C0F\u4E0E\u6700\u5927\u3002" }));
+    const tb = h("tbody");
+    const rows = [
+      ["\u5E73\u5747", lat.mean],
+      ["\u4E2D\u4F4D", lat.median],
+      ["P95", lat.p95],
+      ["\u6700\u5C0F", lat.min],
+      ["\u6700\u5927", lat.max]
+    ];
+    rows.forEach((pair) => {
+      tb.appendChild(h(
+        "tr",
+        null,
+        h("th", { scope: "row", text: pair[0] }),
+        h("td", { text: pair[1] === null ? "\u2014" : fmtMs(pair[1]) })
+      ));
+    });
+    table.appendChild(tb);
+    block.appendChild(table);
+    block.appendChild(h("p", { class: "hint", text: "\u8017\u65F6\u53D6\u81EA\u8BE5\u6B21\u8FD0\u884C\u9884\u6D4B\u7ED3\u679C\u4E2D\u7684\u9010\u6761 latency_ms\uFF0C\u7531\u670D\u52A1\u7AEF\u7EDF\u8BA1\u3002" }));
+    return block;
+  }
+  function clueCell(row) {
+    const td = h("td", { class: "c-clue" });
+    const chips = [];
+    if (row.negation === true) chips.push(h("span", { class: "chip chip--muted", text: "\u542B\u5426\u5B9A" }));
+    if (row.contrast === true) chips.push(h("span", { class: "chip chip--muted", text: "\u542B\u8F6C\u6298" }));
+    if (!chips.length) {
+      td.appendChild(h("span", { class: "muted", text: row.negation === null && row.contrast === null ? "\u2014" : "\u65E0" }));
+      return td;
+    }
+    chips.forEach((chip) => td.appendChild(chip));
+    return td;
+  }
+  function errorTable(rows) {
+    const wrap = h("div", {
+      class: "tablewrap score__tablewrap",
+      tabindex: "0",
+      role: "region",
+      "aria-label": "\u9519\u4F8B\u5217\u8868\uFF0C\u53EF\u6A2A\u5411\u6EDA\u52A8"
+    });
+    const table = h("table", { class: "dtable score__errors" });
+    table.appendChild(h("caption", {
+      class: "visually-hidden",
+      text: "\u672C\u6B21\u8BC4\u6D4B\u7684\u9519\u4F8B\uFF1AID\u3001\u539F\u6587\u3001\u771F\u5B9E\u6807\u7B7E\u3001\u9884\u6D4B\u6807\u7B7E\u3001\u9519\u8BEF\u7C7B\u578B\u3001\u6982\u7387\u3001\u8017\u65F6\u4E0E\u89C4\u5219\u7EBF\u7D22\u3002"
+    }));
+    table.appendChild(h("thead", null, h(
+      "tr",
+      null,
+      h("th", { scope: "col", class: "c-id", text: "ID" }),
+      h("th", { scope: "col", class: "c-review", text: "\u539F\u6587" }),
+      h("th", { scope: "col", class: "c-label", text: "\u771F\u5B9E" }),
+      h("th", { scope: "col", class: "c-pred", text: "\u9884\u6D4B" }),
+      h("th", { scope: "col", class: "c-res", text: "\u7C7B\u578B" }),
+      h("th", { scope: "col", class: "c-conf", text: "\u6982\u7387\uFF08\u9884\u6D4B\u7C7B\uFF09" }),
+      h("th", { scope: "col", class: "c-lat", text: "\u8017\u65F6 (ms)" }),
+      h("th", { scope: "col", class: "c-clue", text: "\u89C4\u5219\u7EBF\u7D22" })
+    )));
+    const tb = h("tbody");
+    rows.forEach((row) => {
+      const tr = h("tr", { class: "row row--wrong" });
+      tr.appendChild(h("th", { scope: "row", class: "c-id is-mono", text: row.id }));
+      const reviewCell = h("td", { class: "c-review" });
+      if (row.review) reviewCell.appendChild(h("span", { class: "score__review", text: row.review }));
+      else reviewCell.appendChild(h("span", { class: "muted", text: "\uFF08\u7A7A\u8BC4\u8BBA\uFF09" }));
+      tr.appendChild(reviewCell);
+      tr.appendChild(h("td", { class: "c-label" }, labelChip2(row.label)));
+      tr.appendChild(h("td", { class: "c-pred" }, labelChip2(row.pred)));
+      tr.appendChild(h("td", { class: "c-res" }, kindChip(row.kind)));
+      const confCell = h("td", { class: "c-conf" });
+      if (row.conf === null) {
+        confCell.appendChild(h("span", { class: "muted", text: "\u2014" }));
+      } else {
+        const fill = h("span", { class: "conf__fill" });
+        fill.style.setProperty("--v", String(Math.max(0, Math.min(1, row.conf))));
+        confCell.appendChild(h(
+          "span",
+          { class: "conf" },
+          h("span", { class: "conf__track" }, fill),
+          h("span", { class: "conf__num", text: fmt4(row.conf) })
+        ));
+      }
+      tr.appendChild(confCell);
+      tr.appendChild(h(
+        "td",
+        { class: "c-lat" },
+        row.latency === null ? h("span", { class: "muted", text: "\u2014" }) : h("span", { class: "lat", text: fmtMs(row.latency) })
+      ));
+      tr.appendChild(clueCell(row));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    wrap.appendChild(table);
+    return wrap;
+  }
+  function summaryText(r) {
+    const m = r.metrics;
+    const parts = ["\u8BC4\u6D4B\u5B8C\u6210"];
+    if (m.n !== null) parts.push(fmtInt(m.n) + " \u6761");
+    parts.push("Accuracy " + (m.accuracy === null ? "\u2014" : fmt4(m.accuracy)));
+    parts.push("Macro-F1 " + (m.macroF1 === null ? "\u2014" : fmt4(m.macroF1)));
+    let errors = "\u9519\u4F8B\u5217\u8868 " + fmtInt(r.errors.length) + " \u6761";
+    if (r.confusion.fp !== null && r.confusion.fn !== null) {
+      errors += "\uFF08FP " + fmtInt(r.confusion.fp) + " \xB7 FN " + fmtInt(r.confusion.fn) + "\uFF09";
+    }
+    parts.push(errors);
+    return parts.join("\uFF0C") + "\u3002";
+  }
+  function downloadScoreJson() {
+    const r = state.score.result;
+    if (!r) return;
+    const text = JSON.stringify(r.raw, null, 2);
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "score-" + safeName(r.runId || r.requestRunId) + "-" + stamp2() + ".json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 2e3);
+  }
+  function renderScoreResult() {
+    const box = $("#score-result");
+    if (!box) return;
+    const s2 = state.score;
+    const r = s2.result;
+    clear(box);
+    if (!r) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const head = h("div", { class: "score__resulthead" });
+    const titleRow = h("div", { class: "score__titlerow" });
+    titleRow.appendChild(h("h4", { class: "score__title", id: "score-result-title", tabindex: "-1", text: "\u8BC4\u6D4B\u7ED3\u679C" }));
+    titleRow.appendChild(h(
+      "div",
+      { class: "score__actions" },
+      h("button", {
+        type: "button",
+        class: "btn btn--ghost btn--sm",
+        id: "score-download",
+        text: "\u4E0B\u8F7D\u8BC4\u5206\u7ED3\u679C JSON",
+        onClick: downloadScoreJson
+      })
+    ));
+    head.appendChild(titleRow);
+    head.appendChild(h("p", { class: "score__summary", role: "status", text: summaryText(r) }));
+    const prov = h("dl", { class: "kv kv--compact score__prov" });
+    appendKv(prov, "\u8BC4\u6D4B\u8FD0\u884C", r.runId || r.requestRunId, "is-mono");
+    prov.appendChild(h("dt", { text: "\u8FD0\u884C\u65B9\u5F0F" }));
+    prov.appendChild(h("dd", null, modeChip(r.mode)));
+    appendKv(prov, "\u8F93\u5165\u6587\u4EF6", r.inputFilename, "is-mono");
+    appendKv(prov, "\u7B54\u6848\u6587\u4EF6", r.answerFilename || r.requestAnswerName, "is-mono");
+    appendKv(prov, "\u7B54\u6848 SHA-256\uFF08\u540E\u7AEF\uFF09", r.answerSha256, "is-mono");
+    head.appendChild(prov);
+    head.appendChild(h("p", { class: "hint", text: "\u8BC4\u5206\u7ED3\u679C\u7531\u672C\u673A\u670D\u52A1\u53EA\u8BFB\u8BA1\u7B97\uFF0C\u4E0D\u4FDD\u5B58\u7B54\u6848\u6587\u4EF6\uFF0C\u4E5F\u4E0D\u6539\u52A8\u8BE5\u6B21\u8FD0\u884C\u7684\u9884\u6D4B CSV \u4E0E meta.json\u3002" }));
+    box.appendChild(head);
+    if (r.mode === "sample") {
+      box.appendChild(h("p", {
+        class: "score__note score__note--warn",
+        text: "\u672C\u6B21\u8BC4\u6D4B\u7684\u662F\u6837\u4F8B\u6F14\u7EC3\u8FD0\u884C\uFF0C\u7ED3\u679C\u53EA\u7528\u4E8E\u9A8C\u8BC1\u6D41\u7A0B\uFF0C\u4E0D\u4EE3\u8868\u6B63\u5F0F\u6210\u7EE9\u3002"
+      }));
+    }
+    const stale = r.requestRunId !== s2.selectedRunId || !s2.file || s2.file.name !== r.requestAnswerName;
+    if (stale) {
+      box.appendChild(h("p", {
+        class: "score__note",
+        text: "\u5F53\u524D\u9009\u62E9\u5DF2\u53D8\u66F4\uFF0C\u4E0B\u65B9\u4ECD\u662F\u6B64\u524D\u8BC4\u6D4B\u7684\u7ED3\u679C\uFF08\u8FD0\u884C " + r.requestRunId + " \xB7 \u7B54\u6848 " + r.requestAnswerName + "\uFF09\uFF1B\u91CD\u65B0\u63D0\u4EA4\u540E\u66F4\u65B0\u3002"
+      }));
+    }
+    box.appendChild(metricCards(r));
+    const grid = h("div", { class: "score__grid" });
+    grid.appendChild(confusionBlock(r.confusion));
+    grid.appendChild(latencyBlock(r.metrics.latency));
+    box.appendChild(grid);
+    const errBlock = h("div", { class: "resultblock" });
+    errBlock.appendChild(h("p", { class: "resultblock__title", text: "\u9519\u4F8B\u5217\u8868\uFF08" + fmtInt(r.errors.length) + " \u6761\uFF09" }));
+    if (r.errors.length) {
+      errBlock.appendChild(errorTable(r.errors));
+      errBlock.appendChild(h("p", {
+        class: "hint",
+        text: "\u300C\u542B\u5426\u5B9A / \u542B\u8F6C\u6298\u300D\u662F\u5173\u952E\u8BCD\u89C4\u5219\u547D\u4E2D\u7684\u7EBF\u7D22\uFF0C\u53EA\u7528\u4E8E\u4EBA\u5DE5\u590D\u6838\uFF0C\u4E0D\u8868\u793A\u8BE5\u6761\u9519\u8BEF\u7684\u539F\u56E0\u3002"
+      }));
+    } else {
+      renderState(errBlock, {
+        kind: "empty",
+        compact: true,
+        title: "\u8FD9\u6B21\u8BC4\u6D4B\u6CA1\u6709\u9519\u4F8B",
+        message: "\u670D\u52A1\u7AEF\u8FD4\u56DE\u7684\u9519\u4F8B\u5217\u8868\u4E3A\u7A7A\u3002"
+      });
+    }
+    box.appendChild(errBlock);
+  }
+  function renderScoreDisclaimer() {
+    const el = $("#score-disclaimer");
+    if (!el) return;
+    const n = state.overview ? state.overview.n : null;
+    const home = n === null ? "\u9996\u9875\u300C\u6838\u5FC3\u6307\u6807\u300D\u7684\u5185\u90E8\u7559\u51FA\u96C6\u5386\u53F2\u7ED3\u679C" : "\u9996\u9875\u300C\u6838\u5FC3\u6307\u6807\u300D\u7684 " + fmtInt(n) + " \u6761\u5185\u90E8\u7559\u51FA\u96C6\u5386\u53F2\u7ED3\u679C";
+    el.textContent = "\u672C\u533A\u6307\u6807\u53EA\u9488\u5BF9\u6240\u9009\u6700\u7EC8\u6D4B\u8BD5\u8FD0\u884C\u7684\u9884\u6D4B\u7ED3\u679C\uFF0C\u4E0E" + home + "\u4E0D\u662F\u540C\u4E00\u6279\u6570\u636E\uFF0C\u4E0D\u80FD\u76F8\u4E92\u6BD4\u8F83\u6216\u66FF\u4EE3\u3002";
+  }
+  function setStage(el, stateKey, text, current) {
+    if (!el) return;
+    el.setAttribute("data-state", stateKey);
+    if (current) el.setAttribute("aria-current", "step");
+    else el.removeAttribute("aria-current");
+    const label = $(".stage__state", el);
+    if (label) label.textContent = text;
+  }
+  function renderStagesWith(options) {
+    const r = state.run;
+    const s2 = state.score;
+    let s1 = "idle";
+    let t1 = "\u5C1A\u672A\u8FD0\u884C";
+    if (r.active) {
+      s1 = "run";
+      t1 = "\u9884\u6D4B\u8FD0\u884C\u4E2D\u2026";
+    } else if (r.phase === "success") {
+      s1 = "done";
+      t1 = "\u5DF2\u5B8C\u6210 \xB7 " + (r.file && r.file.name || r.runId || "\u672C\u6B21\u8FD0\u884C");
+    } else if (r.phase === "failed") {
+      s1 = "err";
+      t1 = "\u8FD0\u884C\u5931\u8D25\uFF0C\u53EF\u91CD\u65B0\u53D1\u8D77";
+    } else if (r.phase === "cancelled") {
+      s1 = "err";
+      t1 = "\u5DF2\u53D6\u6D88\uFF0C\u53EF\u91CD\u65B0\u53D1\u8D77";
+    } else if (options.length) {
+      t1 = "\u672C\u6B21\u4F1A\u8BDD\u5C1A\u672A\u8FD0\u884C\uFF0C\u53EF\u8BC4\u6D4B\u5386\u53F2\u8FD0\u884C";
+    }
+    let s22 = "idle";
+    let t2 = "\u7B49\u5F85\u9636\u6BB5 1 \u5B8C\u6210";
+    if (s2.phase === "scoring") {
+      s22 = "run";
+      t2 = "\u8BC4\u6D4B\u4E2D\u2026";
+    } else if (s2.phase === "error") {
+      s22 = "err";
+      t2 = "\u8BC4\u6D4B\u5931\u8D25\uFF0C\u53EF\u91CD\u8BD5";
+    } else if (s2.phase === "success" && s2.result) {
+      s22 = "done";
+      const acc = s2.result.metrics.accuracy;
+      t2 = "\u5DF2\u51FA\u7ED3\u679C \xB7 Accuracy " + (acc === null ? "\u2014" : fmt4(acc));
+    } else if (!options.length) {
+      s22 = "idle";
+      t2 = "\u7B49\u5F85\u9636\u6BB5 1 \u5B8C\u6210";
+    } else if (!s2.file) {
+      s22 = "ready";
+      t2 = "\u9009\u62E9\u7B54\u6848 CSV \u540E\u63D0\u4EA4";
+    } else if (s2.file.info.fatal) {
+      s22 = "err";
+      t2 = "\u7B54\u6848\u6587\u4EF6\u672A\u901A\u8FC7\u683C\u5F0F\u68C0\u67E5";
+    } else {
+      s22 = "ready";
+      t2 = "\u53EF\u63D0\u4EA4\u8BC4\u6D4B";
+    }
+    const firstDone = s1 === "done" || s1 === "err" || !r.active && options.length > 0;
+    setStage($("#stage-predict"), s1, t1, !firstDone);
+    setStage($("#stage-score"), s22, t2, firstDone);
+  }
+  function renderStages() {
+    renderStagesWith(scoreRunOptions());
+  }
+  function renderScore() {
+    const options = scoreRunOptions();
+    renderScoreRuns(options);
+    renderRunDetail(options.find((o) => o.runId === state.score.selectedRunId) || null);
+    renderAnswerCard();
+    updateScoreControls(options);
+    renderScoreStatus(options);
+    renderScoreResult();
+    renderScoreDisclaimer();
+    renderStagesWith(options);
+  }
+  async function submitScore() {
+    const s2 = state.score;
+    if (s2.phase === "scoring") return;
+    const runId = s2.selectedRunId;
+    const file = s2.file;
+    if (!runId || !file || !file.text || file.info.fatal) return;
+    const seq = ++s2.requestSeq;
+    s2.phase = "scoring";
+    s2.errorStatus = null;
+    s2.errorDetail = "";
+    s2.result = null;
+    renderScore();
+    let data;
+    try {
+      data = await request(API.runs + "/" + encodeURIComponent(runId) + "/score", {
+        method: "POST",
+        body: { filename: file.name, content: file.text },
+        timeout: POST_TIMEOUT_MS
+      });
+      if (!isObj(data)) throw new Error("\u540E\u7AEF\u8FD4\u56DE\u7684\u8BC4\u5206\u7ED3\u679C\u65E0\u6CD5\u89E3\u6790");
+    } catch (err) {
+      if (seq !== s2.requestSeq) return;
+      const e = asError(err);
+      s2.phase = "error";
+      s2.errorStatus = e.status === void 0 ? null : e.status;
+      s2.errorDetail = e.message;
+      renderScore();
+      return;
+    }
+    if (seq !== s2.requestSeq) return;
+    if (s2.selectedRunId !== runId || !s2.file || s2.file.name !== file.name || s2.file.sha256 !== file.sha256) return;
+    s2.result = parseScore(data, runId, file.name);
+    s2.phase = "success";
+    if (runsDirty) runsDirty = false;
+    renderScore();
+    const title = $("#score-result-title");
+    if (title) title.focus();
+  }
+  async function handleAnswerFile(file) {
+    const s2 = state.score;
+    if (s2.phase === "scoring" || !file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      s2.file = {
+        name: file.name,
+        size: file.size,
+        text: "",
+        sha256: null,
+        info: {
+          header: [],
+          n: 0,
+          hasBom: false,
+          fatal: true,
+          issues: [{ level: "fatal", text: "\u6587\u4EF6\u8FC7\u5927\uFF08" + fmtBytes(file.size) + "\uFF09\uFF0C\u8D85\u8FC7 " + fmtBytes(MAX_FILE_BYTES) + " \u4E0A\u9650\u3002" }]
+        }
+      };
+      renderScore();
+      return;
+    }
+    let buffer;
+    try {
+      buffer = await file.arrayBuffer();
+    } catch (err) {
+      s2.file = {
+        name: file.name,
+        size: file.size,
+        text: "",
+        sha256: null,
+        info: { header: [], n: 0, hasBom: false, fatal: true, issues: [{ level: "fatal", text: "\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6\uFF1A" + asError(err).message }] }
+      };
+      renderScore();
+      return;
+    }
+    const bytes = new Uint8Array(buffer);
+    const hasBom = bytes.length >= 3 && bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191;
+    let text = "";
+    try {
+      text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(buffer);
+    } catch {
+      text = String.fromCharCode.apply(null, Array.from(bytes.slice(0, 1024)));
+    }
+    const sha256 = await sha256Hex(buffer);
+    s2.file = { name: file.name, size: file.size, text, sha256, info: inspectAnswer(text, hasBom) };
+    renderScore();
+  }
+  function bindScoreEvents() {
+    const input = $("#answer-input");
+    const zone = $("#answer-dropzone");
+    const idle = () => state.score.phase !== "scoring";
+    $("#pick-answer").addEventListener("click", () => {
+      if (idle()) input.click();
+    });
+    input.addEventListener("change", () => {
+      const file = input.files && input.files[0];
+      if (file) void handleAnswerFile(file);
+      input.value = "";
+    });
+    zone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (idle()) zone.classList.add("is-dragover");
+    });
+    zone.addEventListener("dragleave", () => zone.classList.remove("is-dragover"));
+    zone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      zone.classList.remove("is-dragover");
+      if (!idle()) return;
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) void handleAnswerFile(file);
+    });
+    $("#score-run").addEventListener("change", (e) => {
+      if (!idle()) return;
+      state.score.selectedRunId = e.target.value || null;
+      renderScore();
+    });
+    $("#score-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      void submitScore();
+    });
+    $("#score-runs-refresh").addEventListener("click", () => {
+      if (idle()) void loadRunHistory();
+    });
+    setHistoryListener(() => {
+      if (state.score.phase === "scoring") {
+        runsDirty = true;
+        return;
+      }
+      renderScore();
+    });
+    setRunFinishedListener((runId) => {
+      state.score.preferredRunId = runId;
+      state.score.selectedRunId = runId;
+    });
+  }
+
   // src/main.ts
   function renderAll() {
     renderOverview();
@@ -4588,6 +5471,7 @@
     renderOod();
     renderProvenance();
     renderRunHistory();
+    renderScoreDisclaimer();
   }
   async function loadPredictionsAndCharts() {
     await loadPredictions();
@@ -4692,6 +5576,7 @@
     bindExportButtons();
     bindPrintButton();
     bindRunEvents();
+    bindScoreEvents();
   }
   function initSectionNav() {
     const links = $$(".sectionnav__link");
@@ -4713,7 +5598,13 @@
     map.forEach((_, section) => observer.observe(section));
   }
   function init() {
-    setBusyHooks({ onChange: updateRunControls, onFlush: renderAll });
+    setBusyHooks({
+      onChange: () => {
+        updateRunControls();
+        renderStages();
+      },
+      onFlush: renderAll
+    });
     bindEvents();
     initSectionNav();
     const resumed = restoreRunId();
@@ -4723,6 +5614,7 @@
       updateRunControls();
       renderRunStatus();
     }
+    renderScore();
     loadAll();
     if (!state.busy) void loadRunHistory();
   }

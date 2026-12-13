@@ -22,7 +22,7 @@ function Get-InferenceHealth {
 function Invoke-InferenceProbe {
   Push-Location -LiteralPath $code
   try {
-    & uv run --offline python scripts/pk_check.py --probe-worker --device cuda --cuda-graph | Out-Host
+    & uv run --offline python scripts/final_check.py --probe-worker --device cuda --cuda-graph | Out-Host
     return $LASTEXITCODE
   } finally {
     Pop-Location

@@ -1,4 +1,4 @@
-"""pk_check 预检与汇总逻辑的单元测试（不加载模型、不启动服务、不联网）。
+"""final_check 预检与汇总逻辑的单元测试（不加载模型、不启动服务、不联网）。
 
 覆盖：输入 CSV 预检（编码/列/行数/id 唯一与字符串保留/空评论计数）、
 资产预检、输出 id 逐字比对（前导零丢失）、跨次一致性、耗时汇总与
@@ -22,11 +22,11 @@ import pytest
 # 前置会让后续测试误导入 scripts/predict.py。
 sys.path.append(str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import pk_check  # ty: ignore[import-not-found]
-from pk_check import (  # ty: ignore[import-not-found]
+import final_check  # ty: ignore[import-not-found]
+from final_check import (  # ty: ignore[import-not-found]
     ASSET_FILES,
     OUTPUT_COLUMNS,
-    PkCheckError,
+    FinalCheckError,
     aggregate_runs,
     build_readable_summary,
     check_assets,
@@ -75,44 +75,44 @@ def test_check_input_csv_accepts_bom(tmp_path):
 
 
 def test_check_input_csv_missing_file(tmp_path):
-    with pytest.raises(PkCheckError, match="不存在"):
+    with pytest.raises(FinalCheckError, match="不存在"):
         check_input_csv(tmp_path / "nope.csv")
 
 
 def test_check_input_csv_rejects_non_utf8(tmp_path):
     p = tmp_path / "gbk.csv"
     p.write_bytes("id,review\nS1,房间不错\n".encode("gbk"))
-    with pytest.raises(PkCheckError, match="UTF-8"):
+    with pytest.raises(FinalCheckError, match="UTF-8"):
         check_input_csv(p)
 
 
 def test_check_input_csv_rejects_wrong_columns(tmp_path):
     p = write_input_csv(tmp_path / "cols.csv", "S1,好\n")
     p.write_text("id,text\nS1,好\n", encoding="utf-8")
-    with pytest.raises(PkCheckError, match="列必须固定"):
+    with pytest.raises(FinalCheckError, match="列必须固定"):
         check_input_csv(p)
 
     p.write_text("id,review,extra\nS1,好,x\n", encoding="utf-8")
-    with pytest.raises(PkCheckError, match="列必须固定"):
+    with pytest.raises(FinalCheckError, match="列必须固定"):
         check_input_csv(p)
 
 
 def test_check_input_csv_rejects_empty_file(tmp_path):
     p = write_input_csv(tmp_path / "empty.csv", "")
-    with pytest.raises(PkCheckError, match="没有任何数据行"):
+    with pytest.raises(FinalCheckError, match="没有任何数据行"):
         check_input_csv(p)
 
 
 def test_check_input_csv_rejects_duplicate_id(tmp_path):
     p = write_input_csv(tmp_path / "dup.csv", "S1,好\nS2,差\nS1,又好\n")
-    with pytest.raises(PkCheckError, match="重复 id"):
+    with pytest.raises(FinalCheckError, match="重复 id"):
         check_input_csv(p)
 
 
 def test_check_input_csv_rejects_leading_zero_id_drift(tmp_path):
     """纯数字 id 带前导零：pandas 解析会丢失前导零，预检必须直接报错。"""
     p = write_input_csv(tmp_path / "zero.csv", "0007,好\n0012,差\n")
-    with pytest.raises(PkCheckError, match="前导零.*0007") as excinfo:
+    with pytest.raises(FinalCheckError, match="前导零.*0007") as excinfo:
         check_input_csv(p)
     assert "'0007' → '7'" in str(excinfo.value)
 
@@ -163,7 +163,7 @@ def test_check_assets_found_with_sha256(tmp_path):
 def test_check_assets_missing_file_reports_name(tmp_path):
     repo = make_fake_repo(tmp_path)
     (repo / "artifacts/final/baseline/baseline_tfidf_logreg.joblib").unlink()
-    with pytest.raises(PkCheckError, match="baseline_tfidf_logreg") as excinfo:
+    with pytest.raises(FinalCheckError, match="baseline_tfidf_logreg") as excinfo:
         check_assets(repo)
     assert "head.pt" not in str(excinfo.value)  # 只报缺失项
 
@@ -171,7 +171,7 @@ def test_check_assets_missing_file_reports_name(tmp_path):
 def test_check_assets_missing_snapshot(tmp_path):
     repo = make_fake_repo(tmp_path)
     shutil.rmtree(repo / "artifacts/hf_cache")
-    with pytest.raises(PkCheckError, match="快照|snapshots"):
+    with pytest.raises(FinalCheckError, match="快照|snapshots"):
         check_assets(repo)
 
 
@@ -274,8 +274,8 @@ def test_aggregate_runs_empty_and_all_failed():
 
 def _base_summary() -> dict:
     return {
-        "schema": "pk_acceptance_summary_v1",
-        "out_dir": "artifacts/pk_acceptance/stamp",
+        "schema": "final_acceptance_summary_v1",
+        "out_dir": "artifacts/final_acceptance/stamp",
         "repeat": 3,
         "device": "cuda",
         "cuda_graph": True,
@@ -347,7 +347,7 @@ def test_parse_predict_stdout_strips_marker():
 
 
 def test_parse_predict_stdout_rejects_garbage():
-    with pytest.raises(PkCheckError, match="JSON"):
+    with pytest.raises(FinalCheckError, match="JSON"):
         parse_predict_stdout("no json here\n")
 
 
@@ -356,7 +356,7 @@ def sealed_worker(tmp_path, monkeypatch):
     from worker_identity import SNAPSHOT_ASSETS
 
     repo = make_fake_repo(tmp_path)
-    snapshot = repo / pk_check.SNAPSHOT_DIR_REL / fixed_revision()
+    snapshot = repo / final_check.SNAPSHOT_DIR_REL / fixed_revision()
     for rel in SNAPSHOT_ASSETS:
         path = snapshot / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -367,7 +367,7 @@ def sealed_worker(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     (run / "temperature.json").write_text('{"temperature": 1}', encoding="utf-8")
-    monkeypatch.setattr(pk_check, "REPO_ROOT", repo)
+    monkeypatch.setattr(final_check, "REPO_ROOT", repo)
     return {
         "service": "inference",
         "ready": True,
@@ -377,7 +377,7 @@ def sealed_worker(tmp_path, monkeypatch):
         "batch_size": 1,
         "tf32": False,
         "warmup_at_startup": True,
-        "worker_identity": pk_check.expected_worker_identity(repo),
+        "worker_identity": final_check.expected_worker_identity(repo),
     }
 
 
@@ -430,13 +430,13 @@ def test_ensure_service_rejects_mismatched_external_worker(
         )
     else:
         sealed_worker["worker_identity"][damage] = "incorrect"
-    monkeypatch.setattr(pk_check, "probe_service", lambda port: {"ready": True})
-    monkeypatch.setattr(pk_check, "fetch_service_info", lambda port: sealed_worker)
+    monkeypatch.setattr(final_check, "probe_service", lambda port: {"ready": True})
+    monkeypatch.setattr(final_check, "fetch_service_info", lambda port: sealed_worker)
     start, stop = Mock(), Mock()
-    monkeypatch.setattr(pk_check, "start_service", start)
-    monkeypatch.setattr(pk_check, "stop_service", stop)
-    with pytest.raises(PkCheckError, match=error):
-        pk_check.ensure_service("cuda", True, 14567, 1.0, tmp_path / "service.log")
+    monkeypatch.setattr(final_check, "start_service", start)
+    monkeypatch.setattr(final_check, "stop_service", stop)
+    with pytest.raises(FinalCheckError, match=error):
+        final_check.ensure_service("cuda", True, 14567, 1.0, tmp_path / "service.log")
     start.assert_not_called()
     stop.assert_not_called()
 
@@ -452,24 +452,24 @@ def test_ensure_service_passes_port_and_cleans_owned_startup_failure(
 ):
     port = 14567
     log = tmp_path / "service.log"
-    monkeypatch.setattr(pk_check, "probe_service", lambda port: None)
-    monkeypatch.setattr(pk_check, "_port_listening", lambda port: False)
+    monkeypatch.setattr(final_check, "probe_service", lambda port: None)
+    monkeypatch.setattr(final_check, "_port_listening", lambda port: False)
     child = Mock(pid=123)
     popen = Mock(return_value=child)
-    monkeypatch.setattr(pk_check.subprocess, "Popen", popen)
+    monkeypatch.setattr(final_check.subprocess, "Popen", popen)
     clock = 100.0
 
     def health_ready(*_args):
         nonlocal clock
         if failure == "wait":
-            raise PkCheckError("超时")
+            raise FinalCheckError("超时")
         clock = 102.25
 
-    monkeypatch.setattr(pk_check.time, "perf_counter", lambda: clock)
+    monkeypatch.setattr(final_check.time, "perf_counter", lambda: clock)
     wait = Mock(side_effect=health_ready)
-    monkeypatch.setattr(pk_check, "wait_service_ready", wait)
+    monkeypatch.setattr(final_check, "wait_service_ready", wait)
     stop = Mock()
-    monkeypatch.setattr(pk_check, "stop_service", stop)
+    monkeypatch.setattr(final_check, "stop_service", stop)
 
     def worker_info(_port):
         nonlocal clock
@@ -485,7 +485,7 @@ def test_ensure_service_passes_port_and_cleans_owned_startup_failure(
         clock = 140.0
         return info
 
-    monkeypatch.setattr(pk_check, "fetch_service_info", worker_info)
+    monkeypatch.setattr(final_check, "fetch_service_info", worker_info)
 
     if failure:
         message = {
@@ -494,11 +494,11 @@ def test_ensure_service_passes_port_and_cleans_owned_startup_failure(
             "launch_id": "启动标记",
             "missing_launch_id": "启动标记",
         }[failure]
-        with pytest.raises(PkCheckError, match=message):
-            pk_check.ensure_service("cuda", True, port, 1.0, log)
+        with pytest.raises(FinalCheckError, match=message):
+            final_check.ensure_service("cuda", True, port, 1.0, log)
         stop.assert_called_once_with(child)
     else:
-        proc, verified = pk_check.ensure_service("cuda", True, port, 1.0, log)
+        proc, verified = final_check.ensure_service("cuda", True, port, 1.0, log)
         assert proc is child and verified["pid"] != child.pid
         assert verified["start_elapsed_sec"] == 2.25
         stop.assert_not_called()
@@ -510,12 +510,12 @@ def test_ensure_service_passes_port_and_cleans_owned_startup_failure(
 
 @pytest.mark.parametrize("already_exited", [False, True])
 def test_stop_service_windows_targets_owned_launcher_tree(monkeypatch, already_exited):
-    monkeypatch.setattr(pk_check, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(final_check, "sys", SimpleNamespace(platform="win32"))
     launcher = Mock(pid=123, **{"poll.return_value": 0 if already_exited else None})
     taskkill = Mock(return_value=SimpleNamespace(returncode=0))
-    monkeypatch.setattr(pk_check.subprocess, "run", taskkill)
+    monkeypatch.setattr(final_check.subprocess, "run", taskkill)
 
-    pk_check.stop_service(launcher)
+    final_check.stop_service(launcher)
 
     if already_exited:
         taskkill.assert_not_called()

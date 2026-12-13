@@ -9,6 +9,12 @@
 - 运行历史 ``GET /api/runs``：只读扫描 ``artifacts/ui_runs/*/run_state.json``
   返回摘要列表（按创建时间倒序；``limit`` 默认 20、最大 100；目录或状态缺失
   返回空列表，单个损坏记录跳过并记日志，不让接口失败，不改写任何运行产物）。
+- 最终测试现场评分 ``POST /api/runs/{run_id}/score``（``{filename, content}``，
+  content 为答案 CSV 文本）：只读取该次**成功**运行的 ``input.csv`` 与
+  ``output.csv`` 就地评分（不重新推理、不接受客户端路径、不写任何运行
+  产物、不持久化答案内容与评分结果）；指标口径与 CLI 评分一致
+  （``code/src/final_scoring.py``）。404 运行不存在、409 非 success、
+  400 答案数据不合规、产物缺失/损坏 500，统一 ``{"error": "<可读中文>"}``。
 - 预测运行代理到常驻推理服务 ``http://127.0.0.1:8766/predict``（单任务锁）；
   每次运行写入 ``artifacts/ui_runs/<run_id>/``：``input.csv`` 副本（含 SHA-256）、
   worker 产物（``output.csv`` / ``output.csv.meta.json``）、``run_state.json``
@@ -78,6 +84,10 @@ try:
     import ui_data
 except ImportError as exc:  # pragma: no cover - 仅在仓库结构被破坏时触发
     raise ImportError(f"无法导入 ui_data（期望位于 {_SRC_DIR}）：{exc}") from exc
+try:
+    import final_scoring
+except ImportError as exc:  # pragma: no cover - 仅在仓库结构被破坏时触发
+    raise ImportError(f"无法导入 final_scoring（期望位于 {_SRC_DIR}）：{exc}") from exc
 
 # HTTP Request 类型必须在模块顶层可解析：FastAPI 用 get_type_hints 按函数
 # __globals__ 解析注解字符串（本模块启用 from __future__ import annotations），
@@ -200,6 +210,29 @@ def parse_upload_payload(payload) -> dict:
         raise ValueError(f"mode 只允许 {ALLOWED_MODES}，得到 {mode!r}")
     parse_csv_text(content)
     return {"filename": filename, "content": content, "mode": mode}
+
+
+def parse_score_payload(payload) -> dict:
+    """校验 ``POST /api/runs/{run_id}/score`` 请求体 ``{filename, content}``。
+
+    与 ``parse_upload_payload`` 同一模式：filename 走 ``sanitize_filename``，
+    content 为非空 CSV 文本且不超过 ``MAX_CONTENT_BYTES``；返回
+    ``{"filename", "content"}``。答案 CSV 的结构校验（id/label 列、ID 匹配）
+    由 ``final_scoring.parse_answer_labels`` 负责（→ 400）；此处不解析 CSV 结构，
+    也不接受任何客户端路径字段。
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("请求体必须是 JSON 对象（{filename, content}）")
+    missing = [k for k in ("filename", "content") if k not in payload]
+    if missing:
+        raise ValueError(f"缺少字段 {missing}，需要 {{filename, content}}")
+    filename = sanitize_filename(payload["filename"])
+    content = payload["content"]
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("content 必须是非空 CSV 文本（答案文件内容）")
+    if len(content.encode("utf-8")) > MAX_CONTENT_BYTES:
+        raise ValueError(f"答案内容超过 {MAX_CONTENT_BYTES // (1024 * 1024)} MB 上限")
+    return {"filename": filename, "content": content}
 
 
 # --- 运行目录与状态 ----------------------------------------------------------------
@@ -854,6 +887,33 @@ def create_app():
         except FileNotFoundError as exc:
             return err(404, str(exc))
         return FileResponse(path, media_type=media, filename=filename)
+
+    @app.post("/api/runs/{run_id}/score")
+    async def api_run_score(run_id: str, request: StarletteRequest):
+        """最终测试现场评分：上传答案 CSV，对该次成功运行的产物就地评分（只读）。
+
+        只读取该运行 ``input.csv``/``output.csv``，不重新推理、不写任何
+        运行产物、不持久化答案内容与评分结果。400 答案/请求体不合规；
+        404 运行不存在；409 运行非 success；产物缺失/损坏 500。
+        """
+        try:
+            payload = await request.json()
+        except Exception:
+            return err(400, "请求体必须是合法 JSON：{filename, content}")
+        try:
+            req = parse_score_payload(payload)
+            run_dir = safe_run_dir(_RUNS_ROOT, run_id)
+        except ValueError as exc:
+            return err(400, str(exc))
+        try:
+            result = final_scoring.score_run_answer(
+                run_dir, req["filename"], req["content"]
+            )
+        except final_scoring.ScoreError as exc:
+            return err(exc.status, str(exc))
+        except Exception as exc:  # noqa: BLE001 - 兜底转可读 500
+            return err(500, f"评分失败（服务内部错误）：{type(exc).__name__}: {exc}")
+        return JSONResponse(result)
 
     return app
 
