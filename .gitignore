@@ -18,3 +18,5 @@ visualization/node_modules/
 .pytest_cache/
 .ruff_cache/
 .ty_cache/
+
+.mineru-service.lock
