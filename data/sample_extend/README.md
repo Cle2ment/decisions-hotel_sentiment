@@ -1,0 +1,113 @@
+# sample_extend：真实中文酒店评论困难扩展集
+
+本目录是 **辅助训练/困难诊断集**，不是教师正式 Test_Set，也不是人工重新标注的金标。
+教师 10 条 sample 只用于文本去重排除，**不进入本训练集**。
+
+## 数据来源
+
+| 来源 | 条数 | 标签/许可 | 说明 |
+|---|---:|---|---|
+| VN-MSASar v3 中文酒店 `overall` | 1,775 | 序数情感（>0 正、<0 负）；CC-BY-4.0 | 真实酒店评论；含 sarcasm 标注；Zenodo `10.5281/zenodo.22898876` |
+| MAiDE-up 中文真实评论 | 964 | 源数据情感/评分标签；见 NAACL 2025 Findings | 真实酒店评论；已按此前审计口径过滤；DOI `10.18653/v1/2025.findings-naacl.88` |
+
+来源与标签说明见 [`sources.json`](sources.json)。两源合计 **2,739 条**：正向 1,867 / 负向 872。
+标签不是教师人工金标；VN-MSASar 含 LLM + 人工校验，MAiDE 为源数据情感/评分口径。
+
+未纳入主训练集、但已审计过的候选：
+
+- `online_shopping_10_cats` 酒店类：10,000 条，与 ChnSentiCorp 高度同源；精确去重后
+  仅 3,126 条新文本，且 93.5% 为负向，直接加入会明显偏斜，故不放入主集。
+- Trip.com/Ctrip 800 条样本：中文评论多数为 4–5 星，几乎没有负例，不能直接用于二分类。
+- Chinese Logic Sentiment：反讽/双重否定/转折覆盖很好，但由豆包 API 生成（非真实语料），
+  只适合单独做困难诊断，不混入本“真实语料”集。
+
+## 文件
+
+| 文件 | 说明 |
+|---|---|
+| `input.csv` | 全部扩展集输入（`id,review`） |
+| `answer.csv` | 全部扩展集答案（含 `label,label_text,category,difficulty,source,source_id,sarcasm`） |
+| `train.csv` / `validation.csv` / `test.csv` | 按 `source+label` 分层 70/15/15，seed=13；用于扩展集内部实验 |
+| `sources.json` | 来源、许可、数量、标签分布、SHA-256 |
+
+`category` 和 `difficulty` 是按否定/转折线索生成的透明启发式标签，**不是人工难度金标**：
+`sarcasm` → hard；否定+转折 → hard；转折 → hard；否定 → medium；其余 → easy。
+
+当前封版模型在该扩展集的 `test.csv` 上（只作诊断，不参与调参）：
+Accuracy 0.8564、Macro-F1 0.8142、负类召回 0.5954、正类召回 0.9786、ECE 0.0401。
+这说明扩展集负向/混合样本仍明显难于内部留出集，不能直接把它当作正式成绩。
+
+## 重建
+
+构建脚本：`code/scripts/build_sample_extend.py`。它读取（均已 ignored）：
+
+- `artifacts/sample_extend_sources/vn_msasar/vn_msa_sar_v3/{train,validation,test}.csv`
+- `artifacts/external_audit/transfer_data/maide_cn_real.csv`
+
+在 `code/` 下执行：
+
+```bash
+uv run python scripts/build_sample_extend.py
+```
+
+脚本用固定 seed=13、source+label 分层划分，并重新计算 `sources.json` 中的 SHA-256。
+
+## 怎么用于训练
+
+### 1. 只跑扩展集（快速筛查，不作为封版依据）
+
+在 `code/` 下：
+
+```bash
+uv run python scripts/train_laya.py \
+    --data-dir ../data/sample_extend \
+    --out ../artifacts/sample_extend_run \
+    --epochs 6 --head-lr 0.0005 --weight-decay 0.01 \
+    --micro-batch 1 --grad-accum 32 --shuffle-options --device cuda
+```
+
+这会用 `train.csv` 训练、`validation.csv` 选头；它只说明“能否拟合扩展集”，
+不足以证明内部留出集或教师正式测试会提升。
+
+### 2. 与原训练集合并（推荐的对照实验）
+
+在 `code/` 下创建一个临时训练目录：
+
+```powershell
+$dir = '../artifacts/sample_extend_combined'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+@'
+import pandas as pd
+from pathlib import Path
+base = Path('../artifacts/data')
+ext = Path('../data/sample_extend')
+out = Path('../artifacts/sample_extend_combined')
+out.mkdir(parents=True, exist_ok=True)
+train = pd.concat([
+    pd.read_csv(base / 'train.csv', encoding='utf-8-sig')[['id', 'review', 'label']].assign(source='chnsenticorp'),
+    pd.read_csv(ext / 'train.csv', encoding='utf-8-sig')[['id', 'review', 'label', 'source']],
+], ignore_index=True)
+train.to_csv(out / 'train.csv', index=False, encoding='utf-8')
+pd.read_csv(base / 'validation.csv', encoding='utf-8-sig')[['id', 'review', 'label']].to_csv(
+    out / 'validation.csv', index=False, encoding='utf-8'
+)
+print(len(train))
+'@ | uv run python -
+
+uv run python scripts/train_laya.py \
+    --data-dir ../artifacts/sample_extend_combined \
+    --out ../artifacts/sample_extend_run_combined \
+    --epochs 6 --head-lr 0.0005 --weight-decay 0.01 \
+    --micro-batch 1 --grad-accum 32 --shuffle-options --device cuda
+```
+
+验证集固定为原始 `artifacts/data/validation.csv`。只有 **validation 与内部 test 不明显退化、
+困难集同时提升** 时，才考虑进入封版候选；`sample_extend/test.csv` 只能作为扩展集自测，
+不能用来选择模型。
+
+## 边界
+
+- 不把教师 sample 10 条或内部 test 放入训练；
+- 不根据教师 sample 或扩展集 test 调阈值、规则或校准器；
+- 扩展集标签来自公开来源口径，不是人工金标；需要人工复核后再用于正式提交；
+- `sarcasm` 只有 VN-MSASar 明确标注，MAiDE 行留空，不能把空值当成“非反讽”。

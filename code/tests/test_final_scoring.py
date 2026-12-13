@@ -104,14 +104,14 @@ def test_score_matches_cli_scorer_on_sample(tmp_path):
         tmp_path,
         input_rows=None,
         output_rows=None,
-        input_text=(DATA_DIR / "sample_input.csv").read_text(encoding="utf-8-sig"),
-        output_text=(DATA_DIR / "sample_output.csv").read_text(encoding="utf-8-sig"),
+        input_text=(DATA_DIR / "sample/input.csv").read_text(encoding="utf-8-sig"),
+        output_text=(DATA_DIR / "sample/output.csv").read_text(encoding="utf-8-sig"),
     )
-    answer = (DATA_DIR / "sample_answer.csv").read_text(encoding="utf-8-sig")
-    result = final_scoring.score_run_answer(run_dir, "sample_answer.csv", answer)
+    answer = (DATA_DIR / "sample/answer.csv").read_text(encoding="utf-8-sig")
+    result = final_scoring.score_run_answer(run_dir, "sample/answer.csv", answer)
 
     cli = submission_io.score_submission(
-        DATA_DIR / "sample_answer.csv", DATA_DIR / "sample_output.csv"
+        DATA_DIR / "sample/answer.csv", DATA_DIR / "sample/output.csv"
     )
     cli_metrics = {k: v for k, v in cli.items() if k != "stratified_accuracy"}
     assert result["metrics"] == cli_metrics
@@ -122,7 +122,7 @@ def test_score_matches_cli_scorer_on_sample(tmp_path):
     assert result["run_id"] == RUN_ID
     assert result["mode"] == "sample"
     assert result["input_filename"] == "in.csv"
-    assert result["answer_filename"] == "sample_answer.csv"
+    assert result["answer_filename"] == "sample/answer.csv"
     assert result["answer_sha256"] == hashlib.sha256(answer.encode("utf-8")).hexdigest()
     n_errors = sum(result["confusion"].values())
     assert n_errors == result["metrics"]["n_samples"] == 10

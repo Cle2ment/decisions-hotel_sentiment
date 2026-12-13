@@ -18,7 +18,7 @@
 在 `code/` 下执行（PowerShell / bash 均可）：
 
 ```bash
-uv run python scripts/final_check.py --input ../data/sample_input.csv --repeat 3 --device cuda --cuda-graph
+uv run python scripts/final_check.py --input ../data/sample/input.csv --repeat 3 --device cuda --cuda-graph
 ```
 
 参数：
@@ -159,7 +159,7 @@ uv run ty check src tests
 
 ```powershell
 Set-Location code
-uv run python scripts/final_check.py --input ../data/sample_input.csv --repeat 3 --device cuda --cuda-graph --port 18766
+uv run python scripts/final_check.py --input ../data/sample/input.csv --repeat 3 --device cuda --cuda-graph --port 18766
 ```
 
 结果：**验收通过**。输入 10 行，空评论 0；三次 `id/pred_label/confidence` 一致，格式检查通过，输出 ID 与输入逐字一致。

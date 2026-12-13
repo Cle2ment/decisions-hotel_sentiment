@@ -56,7 +56,7 @@ uv run python ../visualization/server.py
 
 ```powershell
 Set-Location code
-uv run python scripts/predict_remote.py --input ../data/sample_input.csv --mode sample
+uv run python scripts/predict_remote.py --input ../data/sample/input.csv --mode sample
 ```
 
 `mode` 可选 `sample` 或 `formal`。CLI 与 UI 使用相同的服务、预测逻辑和四列 CSV 输出；常驻服务写出的 meta 会在教师要求的 7 个必需键之外附加运行诊断字段。冷启动 `predict.py` 仍严格只写 7 键。
@@ -64,7 +64,7 @@ uv run python scripts/predict_remote.py --input ../data/sample_input.csv --mode 
 现有单次冷启动入口仍保留，用于对照：
 
 ```powershell
-uv run python scripts/predict.py --topic 1 --input ../data/sample_input.csv --output ../artifacts/ui_acceptance/cold.csv --batch_size 1 --device cuda
+uv run python scripts/predict.py --topic 1 --input ../data/sample/input.csv --output ../artifacts/ui_acceptance/cold.csv --batch_size 1 --device cuda
 ```
 
 ## 计时口径

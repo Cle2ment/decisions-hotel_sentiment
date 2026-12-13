@@ -5,7 +5,7 @@
 
 用法（在 code/ 下）:
 
-    uv run python scripts/final_check.py --input ../data/sample_input.csv \
+    uv run python scripts/final_check.py --input ../data/sample/input.csv \
         --repeat 3 --device cuda --cuda-graph
 
 阶段 1 预检（不加载模型）:

@@ -15,7 +15,7 @@
 
 - `code/`：可复现的数据处理、训练、校准、评测和预测代码。
 - `artifacts/`：本地数据划分、模型、日志、预测和图表，不纳入 Git。
-- `data/`：10 条样例输入、参考答案、输出模板和元数据；正式评测输入为同格式 120 条。
+- `data/`：`sample/` 为教师 10 条样例，`sample_extend/` 为真实中文酒店困难扩展集；正式评测输入仍为同格式 120 条。
 - `plan/`：本地实施计划，不纳入 Git。
 - `vendor/`：数据来源子模块。
 
@@ -39,7 +39,7 @@ uv run python scripts/generate_figures.py --run-dir ../artifacts/final/laya --ba
 
 ```bash
 uv run python scripts/predict.py --topic 1 \
-  --input ../data/sample_input.csv \
+  --input ../data/sample/input.csv \
   --output ../artifacts/sample/pred.csv \
   --batch_size 1 --device cuda
 ```
@@ -48,15 +48,15 @@ uv run python scripts/predict.py --topic 1 \
 
 ```bash
 uv run python scripts/evaluate_sample.py --topic 1 --check-only \
-  --input ../data/sample_input.csv \
+  --input ../data/sample/input.csv \
   --submissions my_team=../artifacts/sample/pred.csv
 
 uv run python scripts/evaluate_sample.py --topic 1 \
-  --answer ../data/sample_answer.csv \
+  --answer ../data/sample/answer.csv \
   --submissions my_team=../artifacts/sample/pred.csv
 ```
 
-`data/` 为 10 条样例（正式评测输入为同格式 120 条）；`sample_answer.csv` 仅用于样例自测，不参与训练或调参。
+`data/sample/` 为教师 10 条样例（正式评测输入为同格式 120 条）；`data/sample/answer.csv` 仅用于样例自测，不参与训练或调参。`data/sample_extend/` 只作真实困难语料辅助实验，不是正式测试集。
 
 质量检查：
 

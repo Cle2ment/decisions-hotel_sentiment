@@ -134,7 +134,7 @@ if ($uiState -eq 'ready') {
 
 Write-Host ''
 Write-Host '工作台地址: http://127.0.0.1:8765'
-Write-Host 'CLI 验证: cd code; uv run python scripts/predict_remote.py --input ../data/sample_input.csv --mode sample'
+Write-Host 'CLI 验证: cd code; uv run python scripts/predict_remote.py --input ../data/sample/input.csv --mode sample'
 if (-not $NoBrowser) {
   Open-InEdge 'http://127.0.0.1:8765'
 } else {

@@ -1,47 +1,73 @@
-# 酒店评论情感判断：测试数据示例
+# 酒店评论情感判断：测试数据
 
-## 1. 本目录文件清单
-- `sample_input.csv`：**测试输入样式示例**（10 条样例；正式评测输入为同格式 120 条）
-- `sample_output.csv` + `sample_output.csv.meta.json`：**程序必须生成的输出格式示例**
-- `sample_answer.csv`：对应的参考答案（仅用于样例自测，不参与训练或调参）
+## 1. 目录
 
-## 2. 输入与输出格式预览
+| 目录 | 内容 |
+|---|---|
+| `sample/` | 教师提供的 10 条样例：输入、参考答案、输出格式样例 |
+| `sample_extend/` | 真实中文酒店评论困难扩展集，用于辅助训练/困难诊断 |
 
-**测试输入（`sample_input.csv`，UTF-8 CSV，固定 2 列：`id,review`）**：
+### `sample/`
+
+| 文件 | 说明 |
+|---|---|
+| `sample/input.csv` | 测试输入样式示例，UTF-8 CSV，固定 `id,review` |
+| `sample/answer.csv` | 对应参考答案（仅用于样例自测，不参与训练或调参） |
+| `sample/output.csv` + `sample/output.csv.meta.json` | 程序输出格式示例 |
+
+教师正式 Test_Set 为同格式 120 条，另行提供；当前样例不代表正式成绩。
+样例来源与用法见 [`sample/README.md`](sample/README.md)。
+
+### `sample_extend/`
+
+真实中文酒店评论扩展集，包含 `input.csv`、`answer.csv`、`train/validation/test` 和
+来源/许可清单。它**不是**教师正式测试集，标签来自公开语料口径，不是人工金标。
+详见 [`sample_extend/README.md`](sample_extend/README.md)。
+
+## 2. 输入与输出格式
+
+**测试输入（`sample/input.csv`，UTF-8 CSV，固定 2 列：`id,review`）**：
+
 ```csv
 id,review
 SAMPLE1_01,离地铁站走路不到三分钟，前台小姑娘笑脸相迎还免费升了高楼层，房间干爽整洁，出差住得很省心。
 SAMPLE1_05,"傍晚办入住时赶上会议团排了十多分钟队确实有点烦，不过进房间后发现湖景开阔、床垫极舒服，第二天现煮的早餐也很惊喜，总体非常满意。"
 ```
-> 提示：测试数据涵盖常规评价、**单重/双重否定**、**长句先扬后抑/先抑后扬转折**以及**反讽/隐含对比**，请务必使用 `csv.DictReader` 或 `pandas.read_csv(..., encoding="utf-8-sig")` 读取。
 
-**程序批量输出（`sample_output.csv`，固定列：`id,pred_label,confidence,latency_ms`）**：
+要求：
+
+- `id` 唯一且顺序固定；
+- `review` 为评论文本；
+- 正式评测输入为同格式 120 条，不需要答案列。
+
+**程序批量输出（`sample/output.csv`，固定列：`id,pred_label,confidence,latency_ms`）**：
+
 ```csv
 id,pred_label,confidence,latency_ms
 SAMPLE1_01,1,0.9620,15.80
 SAMPLE1_02,0,0.9510,16.10
 ```
-- `pred_label`：`1` 表示正向，`0` 表示负向；
-- `confidence`：对 `pred_label` 的校准后概率，范围 `[0.0, 1.0]`（用于 15 等宽分箱 ECE 计算）；
-- `latency_ms`：该行真实推理耗时（毫秒）；同一输入复跑时 `id/pred_label/confidence` 必须一致，耗时字段不逐字节复现；
-- 同目录同时写出 `<output>.meta.json`（见示例文件），键固定为 `topic,num_samples,batch_size,device,model_load_sec,inference_sec,avg_inference_ms`，记录模型加载与纯推理耗时。
 
-## 3. 统一命令行与样例自测命令（在本仓库 `code/` 目录运行）
+- `pred_label`：`1` 正向，`0` 负向；
+- `confidence`：预测类别的校准后概率，范围 `[0.0, 1.0]`；
+- `latency_ms`：该行真实推理耗时；
+- 同目录同时写出 `<output>.meta.json`，键为
+  `topic,num_samples,batch_size,device,model_load_sec,inference_sec,avg_inference_ms`。
+
+## 3. 样例自测命令
+
+在 `code/` 下：
+
 ```bash
-# 1. 统一调用格式
-uv run python scripts/predict.py --topic 1 \
-    --input ../data/sample_input.csv \
-    --output ../artifacts/sample/pred.csv --batch_size 1 --device cuda
-
-# 2. 一键校验提交文件格式是否 100% 合规（含 meta 字段一致性）
+# 格式检查
 uv run python scripts/evaluate_sample.py --topic 1 --check-only \
-    --input ../data/sample_input.csv \
-    --submissions my_team=../artifacts/sample/pred.csv
+    --input ../data/sample/input.csv \
+    --submissions my_team=../artifacts/sample/pred_a.csv
 
-# 3. 用参考答案本地试算 Accuracy / Macro-F1 / 两类召回 / ECE-15 与 category/difficulty 分层准确率
+# 用参考答案计算 Accuracy / Macro-F1 / 两类召回 / ECE-15
 uv run python scripts/evaluate_sample.py --topic 1 \
-    --answer ../data/sample_answer.csv \
-    --submissions my_team=../artifacts/sample/pred.csv
+    --answer ../data/sample/answer.csv \
+    --submissions my_team=../artifacts/sample/pred_a.csv
 ```
 
-完整离线演练步骤见 [FINAL_RUNBOOK.md](../docs/FINAL_RUNBOOK.md)。
+完整离线演练见 [docs/FINAL_RUNBOOK.md](../docs/FINAL_RUNBOOK.md)。

@@ -86,9 +86,9 @@ def test_build_meta_avg_consistent():
 
 
 def test_validate_sample_output_passes():
-    """data/sample_output.csv + meta 必须通过格式检查。"""
+    """data/sample/output.csv + meta 必须通过格式检查。"""
     report = submission_io.validate_submission(
-        DATA_DIR / "sample_input.csv", DATA_DIR / "sample_output.csv"
+        DATA_DIR / "sample/input.csv", DATA_DIR / "sample/output.csv"
     )
     assert report["ok"], report["errors"]
     assert report["rows"] == 10
@@ -277,7 +277,7 @@ def test_score_submission_id_mismatch_rejected(tmp_path):
 def test_score_sample_answer(tmp_path):
     """样例：sample_output 对 sample_answer 评分可运行且指标在合法范围。"""
     result = submission_io.score_submission(
-        DATA_DIR / "sample_answer.csv", DATA_DIR / "sample_output.csv"
+        DATA_DIR / "sample/answer.csv", DATA_DIR / "sample/output.csv"
     )
     assert 0.0 <= result["accuracy"] <= 1.0
     assert 0.0 <= result["macro_f1"] <= 1.0

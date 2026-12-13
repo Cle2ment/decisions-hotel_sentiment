@@ -5,7 +5,7 @@
 
 用法:
     uv run python src/inference_service.py            # 先启动常驻服务
-    uv run python scripts/predict_remote.py --input data/sample_input.csv --mode sample
+    uv run python scripts/predict_remote.py --input data/sample/input.csv --mode sample
     uv run python scripts/predict_remote.py --input formal.csv --mode formal
 
 输出: 与 scripts/predict.py 类似的 JSON（run_id、产物路径、summary 计时）

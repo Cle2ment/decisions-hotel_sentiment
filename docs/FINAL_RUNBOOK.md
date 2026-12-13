@@ -63,7 +63,7 @@ SAMPLE1_01,房间干净，服务很好。
 - 空文件、重复 ID 会直接报错；
 - 不需要答案列。
 
-本次演练使用 `data/sample_input.csv`。正式评测时把下面命令中的输入路径换成本次评测的 120 条文件即可。
+本次演练使用 `data/sample/input.csv`。正式评测时把下面命令中的输入路径换成本次评测的 120 条文件即可。
 
 ## 4. 运行离线预测
 
@@ -72,7 +72,7 @@ SAMPLE1_01,房间干净，服务很好。
 ```powershell
 $env:HF_HUB_OFFLINE = '1'
 $env:TRANSFORMERS_OFFLINE = '1'
-uv run python scripts/predict.py --topic 1 --input ../data/sample_input.csv --output ../artifacts/final_dry_run/sample_a.csv --batch_size 1 --device cuda
+uv run python scripts/predict.py --topic 1 --input ../data/sample/input.csv --output ../artifacts/final_dry_run/sample_a.csv --batch_size 1 --device cuda
 ```
 
 重复一次，输出到 `sample_b.csv`。两次都应出现 `PREDICT OK`。
@@ -88,7 +88,7 @@ id,pred_label,confidence,latency_ms
 ## 5. 检查输出格式
 
 ```powershell
-uv run python scripts/evaluate_sample.py --topic 1 --check-only --input ../data/sample_input.csv --submissions a=../artifacts/final_dry_run/sample_a.csv b=../artifacts/final_dry_run/sample_b.csv
+uv run python scripts/evaluate_sample.py --topic 1 --check-only --input ../data/sample/input.csv --submissions a=../artifacts/final_dry_run/sample_a.csv b=../artifacts/final_dry_run/sample_b.csv
 ```
 
 应看到两个提交均为 `ok: true`，最后输出 `CHECK OK`。
@@ -112,7 +112,7 @@ print('REPEAT CHECK OK')
 ## 7. 样例答案自测（可选）
 
 ```powershell
-uv run python scripts/evaluate_sample.py --topic 1 --answer ../data/sample_answer.csv --submissions final=../artifacts/final_dry_run/sample_a.csv --out ../artifacts/final_dry_run/sample_self_eval.json
+uv run python scripts/evaluate_sample.py --topic 1 --answer ../data/sample/answer.csv --submissions final=../artifacts/final_dry_run/sample_a.csv --out ../artifacts/final_dry_run/sample_self_eval.json
 ```
 
 参考答案只用于样例自测，不参与训练或调参。
@@ -127,7 +127,7 @@ from pathlib import Path
 import pandas as pd
 root = Path('../artifacts/final_dry_run')
 root.mkdir(parents=True, exist_ok=True)
-src = pd.read_csv('../data/sample_input.csv')
+src = pd.read_csv('../data/sample/input.csv')
 rows = [
     {'id': f'DRYRUN_{i+1:03d}', 'review': src.iloc[i % len(src)].review}
     for i in range(120)
