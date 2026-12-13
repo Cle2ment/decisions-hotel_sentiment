@@ -30,7 +30,7 @@ export const FIELD_LABELS: Record<string, string> = {
   negative_recall: '负类召回',
   positive_recall: '正类召回',
   ece: 'ECE',
-  ece_n_bins: 'ECE 分箱数',
+  ece_n_bins: 'ECE 分组数',
   n_samples: '样本数',
   num_samples: '样本数',
   threshold: '判定阈值',

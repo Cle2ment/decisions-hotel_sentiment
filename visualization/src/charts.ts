@@ -622,11 +622,11 @@ function renderReliability(container: HTMLElement, capEl: HTMLElement, tableEl: 
   const sy = (v: number) => yBot - v * (yBot - yTop);
 
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-labelledby': 'rel-title rel-desc' });
-  svg.appendChild(s('title', { id: 'rel-title' }, '可靠性图：各置信度分箱的实际准确率'));
+  svg.appendChild(s('title', { id: 'rel-title' }, '可靠性图：各置信度分组的实际准确率'));
   const usableBins = bins.filter((b) => b.acc !== null && b.count !== 0);
   svg.appendChild(s('desc', { id: 'rel-desc' },
-    '共 ' + bins.length + ' 个分箱，其中 ' + usableBins.length + ' 个有样本；虚线为理想校准；' +
-    '红色柱为过度自信（准确率低于平均置信度），蓝色柱为不足自信。'));
+    '共 ' + bins.length + ' 个分组，其中 ' + usableBins.length + ' 个有样本；虚线为理想情况；' +
+    '红色柱表示准确率低于平均置信度，蓝色柱表示高于平均置信度。'));
 
   for (const tick of [0, 0.25, 0.5, 0.75, 1]) {
     svg.appendChild(s('line', { class: 'svg-grid', x1: x0, x2: x1, y1: sy(tick), y2: sy(tick) }));
@@ -662,7 +662,7 @@ function renderReliability(container: HTMLElement, capEl: HTMLElement, tableEl: 
       const rect = s('rect', {
         class: `svg-bar${tone}`, x: bx, y: by, width: bw, height: Math.max(0, yBot - by), rx: 2,
       });
-      const toneText = gap === null ? '' : (gap < -1e-9 ? '，过度自信 ' : gap > 1e-9 ? '，不足自信 ' : '，与置信度持平 ') +
+      const toneText = gap === null ? '' : (gap < -1e-9 ? '，准确率低于平均置信度 ' : gap > 1e-9 ? '，准确率高于平均置信度 ' : '，与置信度持平 ') +
         (gap === null ? '' : Math.abs(gap).toFixed(3));
       rect.appendChild(s('title', null,
         '置信度 ' + b.lower.toFixed(3) + '–' + b.upper.toFixed(3) +
@@ -687,7 +687,7 @@ function renderReliability(container: HTMLElement, capEl: HTMLElement, tableEl: 
 
   svg.appendChild(s('line', { class: 'svg-axis-line', x1: x0, x2: x1, y1: yBot, y2: yBot }));
   svg.appendChild(s('line', { class: 'svg-axis-line', x1: x0, x2: x1, y1: stripBot, y2: stripBot }));
-  svg.appendChild(s('text', { class: 'svg-axis', x: x0, y: stripTop - 12 }, `各箱样本数（最高 ${fmtInt(maxCount)} 条）`));
+  svg.appendChild(s('text', { class: 'svg-axis', x: x0, y: stripTop - 12 }, `各组样本数（最高 ${fmtInt(maxCount)} 条）`));
   svg.appendChild(s('text', { class: 'svg-label', x: (x0 + x1) / 2, y: H - 12, 'text-anchor': 'middle' }, '预测类别置信度'));
   svg.appendChild(s('text', {
     class: 'svg-label', x: 16, y: (yTop + yBot) / 2, 'text-anchor': 'middle',
@@ -696,14 +696,14 @@ function renderReliability(container: HTMLElement, capEl: HTMLElement, tableEl: 
 
   container.appendChild(svg);
   container.appendChild(legend([
-    { cls: 'swatch--over', text: `过度自信（准确率 < 平均置信度）${over ? ` ${over} 箱` : ''}` },
-    { cls: 'swatch--under', text: `不足自信（准确率 > 平均置信度）${under ? ` ${under} 箱` : ''}` },
+    { cls: 'swatch--over', text: `准确率低于平均置信度${over ? `：${over} 组` : ''}` },
+    { cls: 'swatch--under', text: `准确率高于平均置信度${under ? `：${under} 组` : ''}` },
   ]));
 
-  capEl.textContent = '柱高为各分箱的实际准确率，虚线为理想校准；柱色表示准确率与平均置信度的高低关系，' +
-    '细竖线连接柱顶与理想校准线（校准差距）。下方灰色条为箱内样本数。' +
-    (rel.nBins ? `分箱数 ${rel.nBins}（等宽）。` : '') +
-    (rel.inferred ? '后端未提供分箱边界，横轴位置按等宽区间推断。' : '');
+  capEl.textContent = '柱高是各组的实际准确率，虚线是理想情况；柱色表示准确率高于还是低于平均置信度。' +
+    '细竖线连接柱顶与虚线，表示两者的差距；下方灰色条是组内样本数。' +
+    (rel.nBins ? `按置信度分成 ${rel.nBins} 组。` : '') +
+    (rel.inferred ? '后端未提供分组边界，横轴位置按等距区间推断。' : '');
 
   const table = h('table', { class: 'minitable' });
   table.appendChild(h('thead', null, h('tr', null,
@@ -893,7 +893,7 @@ function renderRiskCoverage(container: HTMLElement, capEl: HTMLElement, tableEl:
     : (rc.operatingProvided
       ? '后端提供了 operating_point 字段但无法解析，图中不标注工作点。'
       : '后端未提供工作点（operating_point），图中不标注工作点。');
-  capEl.textContent = '按置信度从高到低保留样本：横轴为保留比例，纵轴为保留样本中的错误率，曲线越低越好；浅色阴影为曲线下面积。' +
+  capEl.textContent = '按置信度从高到低保留样本：横轴是保留比例，纵轴是保留样本里的错误率。曲线离左下角越近，说明高置信度样本的错误越少。浅色阴影是曲线下面积。' +
     (baselineRisk !== null
       ? '虚线为随机拒答基线（' + fmtPct(baselineRisk, 2) + '）' +
         (rc.baseline?.description ? `：${rc.baseline.description}。` : '，即整体错误率常数线。')
@@ -1120,8 +1120,8 @@ function renderErrorHistogram(container: HTMLElement, capEl: HTMLElement, tableE
   ]));
 
   capEl.textContent = '仅统计预测错误的样本，共 ' + fmtInt(data.fn + data.fp) + ' 条（FN ' + fmtInt(data.fn) +
-    ' 条、FP ' + fmtInt(data.fp) + ' 条）；横轴为预测类别置信度，区间 [' + data.lo.toFixed(2) + ', ' + data.hi.toFixed(2) +
-    '] 等宽 10 箱。点击柱体可在预测明细中筛选对应样本，再次点击取消。';
+    ' 条、FP ' + fmtInt(data.fp) + ' 条）；横轴是预测类别置信度，区间 [' + data.lo.toFixed(2) + ', ' + data.hi.toFixed(2) +
+    '] 内按置信度均分为 10 组。点击柱体可在预测明细中筛选对应样本，再次点击取消。';
 
   const table = h('table', { class: 'minitable' });
   table.appendChild(h('thead', null, h('tr', null,
@@ -1251,7 +1251,7 @@ function renderLengthBins(container: HTMLElement, capEl: HTMLElement, tableEl: H
   const barW = Math.min(46, band - 22);
 
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-labelledby': 'len-title len-desc' });
-  svg.appendChild(s('title', { id: 'len-title' }, '评论长度分箱的错误率'));
+  svg.appendChild(s('title', { id: 'len-title' }, '评论长度与错误率'));
   svg.appendChild(s('desc', { id: 'len-desc' },
     `${data.bins.map((b) => `${b.label} 字符：${b.rate === null ? '无样本' : fmtPct(b.rate, 1)}`).join('；')}。`));
 
@@ -1289,7 +1289,7 @@ function renderLengthBins(container: HTMLElement, capEl: HTMLElement, tableEl: H
     const hi = b.hi;
     makeHit(group, {
       key: b.key,
-      source: '评论长度分箱',
+      source: '评论长度分组',
       label: `${b.label} 字符（${b.errors} / ${b.n} 条错误）`,
       filters: { sort: 'error_first' },
       test: (row) => row.reviewLength !== null && row.reviewLength >= lo && (hi === null || row.reviewLength < hi),
@@ -1306,9 +1306,9 @@ function renderLengthBins(container: HTMLElement, capEl: HTMLElement, tableEl: H
 
   container.appendChild(svg);
 
-  capEl.textContent = '按评论长度（字符数，后端 review_length，缺失时按评论文本长度计算）分箱统计错误率；' +
-    '虚线为同一批样本的整体错误率' + (data.overall === null ? '' : `（${fmtPct(data.overall, 2)}）`) +
-    '。点击任一分箱可在预测明细中筛选该长度区间的样本。';
+  capEl.textContent = '按评论长度（字符数，后端 review_length，缺失时按评论文本长度计算）分组统计错误率；' +
+    '虚线是同一批样本的整体错误率' + (data.overall === null ? '' : `（${fmtPct(data.overall, 2)}）`) +
+    '。点击任一分组可在预测明细中筛选该长度区间的样本。';
 
   const table = h('table', { class: 'minitable' });
   table.appendChild(h('thead', null, h('tr', null,

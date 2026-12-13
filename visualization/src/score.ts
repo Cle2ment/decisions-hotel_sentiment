@@ -449,7 +449,7 @@ function metricCards(r: ScoreResult): HTMLElement {
     },
     {
       label: 'ECE', primary: true, value: m.ece, fmt: fmt4,
-      sub: m.ece === null ? '后端未提供' : `${m.eceBins === null ? '分箱数后端未提供' : `${fmtInt(m.eceBins)} 个等宽箱`} · 越低越好`,
+      sub: m.ece === null ? '后端未提供' : '预测概率与实际正确率的偏差；数值越小，概率越准',
     },
     {
       label: '负类召回', wide: true, value: m.negRecall, fmt: fmt4,
