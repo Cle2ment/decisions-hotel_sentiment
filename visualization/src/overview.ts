@@ -95,7 +95,9 @@ const METRIC_CARDS: MetricSpec[] = [
   {
     label: 'ECE', primary: true, fmt: fmt4,
     getValue: (o) => o.ece,
-    sub: (o) => (o.eceBins === null ? '越低越好' : `${o.eceBins} 个等宽箱 · 越低越好`),
+    sub: (o) => (o.eceBins === null
+      ? '预测概率与实际正确率的偏差'
+      : '数值越小，预测概率越接近实际正确率'),
   },
   {
     label: '负类召回', wide: true, fmt: fmt4,
@@ -213,7 +215,7 @@ function renderDatasetNote(o: Overview): void {
   appendKv(dl, '数据划分', splitLabel(o.split));
   appendKv(dl, '样本数', o.n === null ? null : fmtInt(o.n), 'is-num');
   appendKv(dl, '判定阈值', o.threshold === null ? null : `${o.threshold}（只读）`, 'is-num');
-  appendKv(dl, 'ECE 分箱数', o.eceBins === null ? null : o.eceBins, 'is-num');
+  appendKv(dl, 'ECE 分组数', o.eceBins === null ? null : o.eceBins, 'is-num');
   appendKv(dl, '设备', str(pick(meta, 'device')));
   const batch = num(pick(meta, 'batch_size', 'batch'));
   appendKv(dl, '批大小', batch === null ? null : batch, 'is-num');

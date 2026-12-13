@@ -28,7 +28,7 @@
     negative_recall: "\u8D1F\u7C7B\u53EC\u56DE",
     positive_recall: "\u6B63\u7C7B\u53EC\u56DE",
     ece: "ECE",
-    ece_n_bins: "ECE \u5206\u7BB1\u6570",
+    ece_n_bins: "ECE \u5206\u7EC4\u6570",
     n_samples: "\u6837\u672C\u6570",
     num_samples: "\u6837\u672C\u6570",
     threshold: "\u5224\u5B9A\u9608\u503C",
@@ -309,29 +309,29 @@
     return v === null || v === void 0 ? "\u2014" : v.toFixed(4);
   }
   function fmtPct(v, digits) {
-    return v === null || v === void 0 ? "\u2014" : (v * 100).toFixed(digits === void 0 ? 2 : digits) + "%";
+    return v === null || v === void 0 ? "\u2014" : `${(v * 100).toFixed(digits === void 0 ? 2 : digits)}%`;
   }
   function fmtMs(v, digits) {
     return v === null || v === void 0 ? "\u2014" : v.toFixed(digits === void 0 ? 2 : digits);
   }
   function fmtSec(v) {
-    return v === null || v === void 0 ? "\u2014" : v.toFixed(2) + " s";
+    return v === null || v === void 0 ? "\u2014" : `${v.toFixed(2)} s`;
   }
   function fmtBytes(n) {
     if (n === null || n === void 0) return "\u2014";
-    if (n < 1024) return n + " B";
-    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
-    return (n / 1048576).toFixed(2) + " MB";
+    if (n < 1024) return `${n} B`;
+    if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / 1048576).toFixed(2)} MB`;
   }
   function fmtDuration(ms) {
     const total = Math.max(0, Math.floor(ms / 1e3));
     const mm = String(Math.floor(total / 60)).padStart(2, "0");
     const ss = String(total % 60).padStart(2, "0");
-    return mm + ":" + ss;
+    return `${mm}:${ss}`;
   }
   function fmtClock(date) {
     const p = (n) => String(n).padStart(2, "0");
-    return p(date.getHours()) + ":" + p(date.getMinutes()) + ":" + p(date.getSeconds());
+    return `${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}`;
   }
   function splitLabel(v) {
     if (!v) return null;
@@ -380,7 +380,7 @@
       const dt = h("dt", { text: fieldLabel(key) });
       let dd;
       if (typeof value === "boolean") {
-        dd = h("dd", null, h("span", { class: "chip " + (value ? "chip--ok" : "chip--warn"), text: value ? "\u662F" : "\u5426" }));
+        dd = h("dd", null, h("span", { class: `chip ${value ? "chip--ok" : "chip--warn"}`, text: value ? "\u662F" : "\u5426" }));
       } else if (typeof value === "number") {
         dd = h("dd", { class: "is-num", text: String(value) });
       } else if (typeof value === "string") {
@@ -391,7 +391,7 @@
           dd = h("dd", { text: value.map(String).join("\u3001") });
         } else if (level < 2) {
           const details = h("details");
-          details.appendChild(h("summary", { text: value.length + " \u9879" }));
+          details.appendChild(h("summary", { text: `${value.length} \u9879` }));
           const inner = h("div", { class: "tree" });
           value.slice(0, 20).forEach((item) => {
             if (isObj(item)) inner.appendChild(kvFromObject(item, level + 1));
@@ -405,7 +405,7 @@
       } else if (isObj(value)) {
         if (level < 2) {
           const details = h("details");
-          details.appendChild(h("summary", { text: Object.keys(value).length + " \u4E2A\u5B57\u6BB5" }));
+          details.appendChild(h("summary", { text: `${Object.keys(value).length} \u4E2A\u5B57\u6BB5` }));
           details.appendChild(kvFromObject(value, level + 1));
           dd = h("dd", null, details);
         } else {
@@ -481,7 +481,7 @@
     return rows;
   }
   async function sha256Hex(buffer) {
-    if (!(window.crypto && window.crypto.subtle)) return null;
+    if (!window.crypto?.subtle) return null;
     try {
       const digest = await window.crypto.subtle.digest("SHA-256", buffer);
       return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -562,7 +562,7 @@
   }
   function setEndpointStatus(key, status, message) {
     state.endpoints[key] = { status, message: message || "" };
-    const li = $('#status-list [data-endpoint="' + key + '"]');
+    const li = $(`#status-list [data-endpoint="${key}"]`);
     if (!li) return;
     li.setAttribute("data-status", status);
     const label = $(".statuslist__state", li);
@@ -589,7 +589,7 @@
     while (container.firstChild) container.removeChild(container.firstChild);
     const kind = opts.kind || "info";
     const box = h("div", {
-      class: "state state--" + kind + (opts.compact ? " state--compact" : ""),
+      class: `state state--${kind}${opts.compact ? " state--compact" : ""}`,
       role: kind === "error" ? "alert" : "status"
     });
     if (kind === "loading" && !opts.title && !opts.message) {
@@ -675,10 +675,10 @@
     } catch (err) {
       window.clearTimeout(timer);
       if (err instanceof Error && err.name === "AbortError") {
-        throw new AppError("\u8BF7\u6C42\u8D85\u65F6\uFF08" + Math.round(timeout / 1e3) + " \u79D2\u5185\u672A\u54CD\u5E94\uFF09");
+        throw new AppError(`\u8BF7\u6C42\u8D85\u65F6\uFF08${Math.round(timeout / 1e3)} \u79D2\u5185\u672A\u54CD\u5E94\uFF09`);
       }
       const detail = err instanceof Error && err.message ? err.message : "\u7F51\u7EDC\u9519\u8BEF";
-      throw new AppError("\u65E0\u6CD5\u8FDE\u63A5\u672C\u673A\u670D\u52A1\uFF1A" + detail);
+      throw new AppError(`\u65E0\u6CD5\u8FDE\u63A5\u672C\u673A\u670D\u52A1\uFF1A${detail}`);
     }
     let text = "";
     try {
@@ -695,7 +695,7 @@
       }
     }
     if (!res.ok) {
-      const msg = errorMessage(data) || (res.statusText ? res.statusText + "\uFF08HTTP " + res.status + "\uFF09" : "HTTP " + res.status);
+      const msg = errorMessage(data) || (res.statusText ? `${res.statusText}\uFF08HTTP ${res.status}\uFF09` : `HTTP ${res.status}`);
       const err = new AppError(msg);
       err.status = res.status;
       err.payload = data;
@@ -786,7 +786,7 @@
       primary: true,
       fmt: fmt4,
       getValue: (o) => o.macroF1,
-      sub: (o) => o.macroF1 === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(o.macroF1) + " \xB7 \u9996\u8981\u4F18\u5316\u76EE\u6807"
+      sub: (o) => o.macroF1 === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : `${fmtPct(o.macroF1)} \xB7 \u9996\u8981\u4F18\u5316\u76EE\u6807`
     },
     {
       label: "Accuracy",
@@ -800,32 +800,32 @@
       primary: true,
       fmt: fmt4,
       getValue: (o) => o.ece,
-      sub: (o) => o.eceBins === null ? "\u8D8A\u4F4E\u8D8A\u597D" : o.eceBins + " \u4E2A\u7B49\u5BBD\u7BB1 \xB7 \u8D8A\u4F4E\u8D8A\u597D"
+      sub: (o) => o.eceBins === null ? "\u9884\u6D4B\u6982\u7387\u4E0E\u5B9E\u9645\u6B63\u786E\u7387\u7684\u504F\u5DEE" : "\u6570\u503C\u8D8A\u5C0F\uFF0C\u9884\u6D4B\u6982\u7387\u8D8A\u63A5\u8FD1\u5B9E\u9645\u6B63\u786E\u7387"
     },
     {
       label: "\u8D1F\u7C7B\u53EC\u56DE",
       wide: true,
       fmt: fmt4,
       getValue: (o) => o.negRecall,
-      sub: (o) => o.negSupport === null ? o.negRecall === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(o.negRecall) : "\u8D1F\u7C7B\u6837\u672C " + fmtInt(o.negSupport)
+      sub: (o) => o.negSupport === null ? o.negRecall === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(o.negRecall) : `\u8D1F\u7C7B\u6837\u672C ${fmtInt(o.negSupport)}`
     },
     {
       label: "\u6B63\u7C7B\u53EC\u56DE",
       wide: true,
       fmt: fmt4,
       getValue: (o) => o.posRecall,
-      sub: (o) => o.posSupport === null ? o.posRecall === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(o.posRecall) : "\u6B63\u7C7B\u6837\u672C " + fmtInt(o.posSupport)
+      sub: (o) => o.posSupport === null ? o.posRecall === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(o.posRecall) : `\u6B63\u7C7B\u6837\u672C ${fmtInt(o.posSupport)}`
     },
     {
       label: "\u5355\u6761\u8017\u65F6",
       wide: true,
       getValue: (o) => o.latency.mean,
-      fmt: (v) => fmtMs(v) + " ms",
+      fmt: (v) => `${fmtMs(v)} ms`,
       sub: (o) => {
         if (o.latency.mean === null) return "\u540E\u7AEF\u672A\u63D0\u4F9B";
         const parts = [];
-        if (o.latency.median !== null) parts.push("\u4E2D\u4F4D " + fmtMs(o.latency.median) + " ms");
-        if (o.latency.p95 !== null) parts.push("P95 " + fmtMs(o.latency.p95) + " ms");
+        if (o.latency.median !== null) parts.push(`\u4E2D\u4F4D ${fmtMs(o.latency.median)} ms`);
+        if (o.latency.p95 !== null) parts.push(`P95 ${fmtMs(o.latency.p95)} ms`);
         return parts.length ? parts.join(" \xB7 ") : "batch=1 \u5B9E\u6D4B";
       }
     },
@@ -836,7 +836,7 @@
       getValue: (o) => o.n,
       sub: (o) => {
         if (o.n === null) return "\u540E\u7AEF\u672A\u63D0\u4F9B";
-        if (o.negSupport !== null && o.posSupport !== null) return "\u8D1F " + fmtInt(o.negSupport) + " / \u6B63 " + fmtInt(o.posSupport);
+        if (o.negSupport !== null && o.posSupport !== null) return `\u8D1F ${fmtInt(o.negSupport)} / \u6B63 ${fmtInt(o.posSupport)}`;
         return splitLabel(o.split) || "\u4E3B\u7ED3\u679C\u6837\u672C";
       }
     }
@@ -859,7 +859,7 @@
         kind: "error",
         title: "\u6838\u5FC3\u6307\u6807\u52A0\u8F7D\u5931\u8D25",
         message: state.overviewError.message,
-        detail: state.overviewError.status ? "HTTP " + state.overviewError.status : "",
+        detail: state.overviewError.status ? `HTTP ${state.overviewError.status}` : "",
         retry: loadOverview
       });
       return;
@@ -878,7 +878,7 @@
     METRIC_CARDS.forEach((spec) => {
       const value = spec.getValue(o);
       const el = h("article", {
-        class: "metric" + (spec.primary ? " metric--primary" : "") + (spec.wide ? " metric--wide" : "") + (value !== null && value !== void 0 ? "" : " metric--missing")
+        class: `metric${spec.primary ? " metric--primary" : ""}${spec.wide ? " metric--wide" : ""}${value !== null && value !== void 0 ? "" : " metric--missing"}`
       });
       el.appendChild(h("p", { class: "metric__label", text: spec.label }));
       el.appendChild(h("p", { class: "metric__value", text: value !== null && value !== void 0 ? spec.fmt(value) : "\u2014" }));
@@ -889,13 +889,13 @@
     card.hidden = false;
     const ledeParts = [];
     const splitText = splitLabel(o.split);
-    if (splitText) ledeParts.push("\u4E3B\u7ED3\u679C\uFF1A" + splitText);
-    if (o.n !== null) ledeParts.push(fmtInt(o.n) + " \u6761");
-    if (o.threshold !== null) ledeParts.push("\u5224\u5B9A\u9608\u503C " + o.threshold + "\uFF08\u53EA\u8BFB\uFF09");
+    if (splitText) ledeParts.push(`\u4E3B\u7ED3\u679C\uFF1A${splitText}`);
+    if (o.n !== null) ledeParts.push(`${fmtInt(o.n)} \u6761`);
+    if (o.threshold !== null) ledeParts.push(`\u5224\u5B9A\u9608\u503C ${o.threshold}\uFF08\u53EA\u8BFB\uFF09`);
     const precision = str(pick(o.meta, "precision", "dtype"));
     if (precision) ledeParts.push(precision.toUpperCase());
     const device = str(pick(o.meta, "device"));
-    if (device) ledeParts.push("\u8BBE\u5907 " + device);
+    if (device) ledeParts.push(`\u8BBE\u5907 ${device}`);
     lede.textContent = ledeParts.length ? ledeParts.join(" \xB7 ") : "\u540E\u7AEF\u672A\u63D0\u4F9B\u6570\u636E\u8BF4\u660E\uFF0C\u8BE6\u89C1\u4E0B\u65B9\u300C\u6570\u636E\u8BF4\u660E\u300D\u3002";
   }
   function renderDatasetNote(o) {
@@ -936,14 +936,14 @@
     const dl = h("dl", { class: "kv" });
     appendKv(dl, "\u6570\u636E\u5212\u5206", splitLabel(o.split));
     appendKv(dl, "\u6837\u672C\u6570", o.n === null ? null : fmtInt(o.n), "is-num");
-    appendKv(dl, "\u5224\u5B9A\u9608\u503C", o.threshold === null ? null : o.threshold + "\uFF08\u53EA\u8BFB\uFF09", "is-num");
-    appendKv(dl, "ECE \u5206\u7BB1\u6570", o.eceBins === null ? null : o.eceBins, "is-num");
+    appendKv(dl, "\u5224\u5B9A\u9608\u503C", o.threshold === null ? null : `${o.threshold}\uFF08\u53EA\u8BFB\uFF09`, "is-num");
+    appendKv(dl, "ECE \u5206\u7EC4\u6570", o.eceBins === null ? null : o.eceBins, "is-num");
     appendKv(dl, "\u8BBE\u5907", str(pick(meta, "device")));
     const batch = num(pick(meta, "batch_size", "batch"));
     appendKv(dl, "\u6279\u5927\u5C0F", batch === null ? null : batch, "is-num");
     appendKv(dl, "\u7CBE\u5EA6", str(pick(meta, "precision", "dtype")));
     const maxLen = num(pick(meta, "max_len", "max_length"));
-    appendKv(dl, "\u6700\u5927\u8F93\u5165\u957F\u5EA6", maxLen === null ? null : maxLen + " tokens", "is-num");
+    appendKv(dl, "\u6700\u5927\u8F93\u5165\u957F\u5EA6", maxLen === null ? null : `${maxLen} tokens`, "is-num");
     appendKv(dl, "\u6821\u51C6", str(pick(meta, "calibration")));
     appendKv(dl, "\u9009\u9879\u987A\u5E8F", str(pick(meta, "inference_option_order")));
     const fallback = num(pick(meta, "empty_review_fallback_count"));
@@ -973,13 +973,15 @@
     });
     if (extraDl.childNodes.length) {
       const details = h("details", { class: "datatable", style: "margin-top:1rem" });
-      details.appendChild(h("summary", { text: "\u66F4\u591A\u5143\u6570\u636E\u5B57\u6BB5\uFF08" + extraDl.childNodes.length / 2 + " \u9879\uFF09" }));
+      details.appendChild(h("summary", { text: `\u66F4\u591A\u5143\u6570\u636E\u5B57\u6BB5\uFF08${extraDl.childNodes.length / 2} \u9879\uFF09` }));
       details.appendChild(extraDl);
       box.appendChild(details);
     }
     if (o.notes.length) {
       const ul = h("ul", { class: "dataset__notes" });
-      o.notes.forEach((note) => ul.appendChild(h("li", { text: note })));
+      o.notes.forEach((note) => {
+        ul.appendChild(h("li", { text: note }));
+      });
       box.appendChild(ul);
     }
   }
@@ -1043,7 +1045,7 @@
     }
     return {
       index,
-      id: id === null ? "#" + (index + 1) : id,
+      id: id === null ? `#${index + 1}` : id,
       review,
       label,
       pred,
@@ -1086,7 +1088,7 @@
     let total = null;
     let offset = 0;
     for (let page = 0; page < MAX_PAGES; page++) {
-      const url = API.predictions + "?limit=" + PAGE_HINT + "&offset=" + offset;
+      const url = `${API.predictions}?limit=${PAGE_HINT}&offset=${offset}`;
       const data = await request(url);
       const chunk = extractPredictionPage(data, offset);
       for (let i = 0; i < chunk.rows.length; i++) collected.push(chunk.rows[i]);
@@ -1151,7 +1153,7 @@
   function applyFilters() {
     const f = state.predictions.filters;
     const q = f.q.trim().toLowerCase();
-    const linkTest = activeLink && activeLink.test ? activeLink.test : null;
+    const linkTest = activeLink?.test ? activeLink.test : null;
     let rows = state.predictions.rows;
     if (q) {
       rows = rows.filter((r) => r.id.toLowerCase().indexOf(q) >= 0 || r.review.toLowerCase().indexOf(q) >= 0);
@@ -1245,7 +1247,7 @@
     }
     bar.hidden = false;
     bar.appendChild(h("span", { class: "linkbar__tag", text: "\u56FE\u8868\u7B5B\u9009" }));
-    bar.appendChild(h("span", { class: "linkbar__text", text: activeLink.source + " \xB7 " + activeLink.label }));
+    bar.appendChild(h("span", { class: "linkbar__text", text: `${activeLink.source} \xB7 ${activeLink.label}` }));
     bar.appendChild(h("button", {
       class: "btn btn--ghost btn--sm",
       type: "button",
@@ -1259,7 +1261,7 @@
   function scrollToTable() {
     const section = document.getElementById("predictions");
     if (section) {
-      const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       section.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     }
     const bar = $("#pred-linkbar");
@@ -1332,7 +1334,7 @@
         kind: "error",
         title: "\u9884\u6D4B\u660E\u7EC6\u52A0\u8F7D\u5931\u8D25",
         message: p.error.message,
-        detail: p.error.status ? "HTTP " + p.error.status : "",
+        detail: p.error.status ? `HTTP ${p.error.status}` : "",
         retry: loadPredictions
       });
       return;
@@ -1379,14 +1381,14 @@
     pageRows.forEach((row) => {
       const snippet = buildSnippet(row.review, query);
       const tr = h("tr", {
-        class: "row" + (row.correct === false ? " row--wrong" : ""),
+        class: `row${row.correct === false ? " row--wrong" : ""}`,
         dataset: { index: String(row.index) }
       });
       const idBtn = h("button", {
         type: "button",
         class: "row-open",
         text: row.id,
-        "aria-label": "\u67E5\u770B " + row.id + " \u7684\u5B8C\u6574\u8BC4\u8BBA\u4E0E\u9519\u8BEF\u4FE1\u606F"
+        "aria-label": `\u67E5\u770B ${row.id} \u7684\u5B8C\u6574\u8BC4\u8BBA\u4E0E\u9519\u8BEF\u4FE1\u606F`
       });
       tr.appendChild(h("td", { class: "c-id" }, idBtn));
       const snippetEl = h("span", { class: "snippet" });
@@ -1419,10 +1421,10 @@
     });
     wrap.hidden = false;
     pager.hidden = false;
-    const totalText = p.total !== null && p.total !== p.rows.length ? "\uFF08\u540E\u7AEF\u58F0\u660E\u603B\u6570 " + fmtInt(p.total) + "\uFF09" : "";
+    const totalText = p.total !== null && p.total !== p.rows.length ? `\uFF08\u540E\u7AEF\u58F0\u660E\u603B\u6570 ${fmtInt(p.total)}\uFF09` : "";
     const countEl = $("#pred-count");
     countEl.textContent = "\u7B5B\u9009\u540E " + fmtInt(view.length) + " \u6761 / \u5171 " + fmtInt(p.rows.length) + " \u6761" + totalText + "\uFF0C\u663E\u793A\u7B2C " + fmtInt(start + 1) + "\u2013" + fmtInt(start + pageRows.length) + " \u6761";
-    $("#pred-page").textContent = p.page + " / " + totalPages;
+    $("#pred-page").textContent = `${p.page} / ${totalPages}`;
     $("#pred-prev").disabled = p.page <= 1;
     $("#pred-next").disabled = p.page >= totalPages;
   }
@@ -1469,14 +1471,14 @@
   }
   function renderDetail(row, pos, total) {
     $("#detail-title").textContent = row.id;
-    $("#detail-pos").textContent = pos + 1 + " / " + total;
+    $("#detail-pos").textContent = `${pos + 1} / ${total}`;
     $("#detail-prev").disabled = pos <= 0;
     $("#detail-next").disabled = pos >= total - 1;
     const body = $("#detail-body");
     clear(body);
     const chips = h("div", { class: "detail-chips" });
-    chips.appendChild(h("span", { class: "chip chip--muted", text: "\u771F\u5B9E " + row.label.text }));
-    chips.appendChild(h("span", { class: "chip chip--muted", text: "\u9884\u6D4B " + row.pred.text }));
+    chips.appendChild(h("span", { class: "chip chip--muted", text: `\u771F\u5B9E ${row.label.text}` }));
+    chips.appendChild(h("span", { class: "chip chip--muted", text: `\u9884\u6D4B ${row.pred.text}` }));
     chips.appendChild(resultChip(row));
     if (row.slice) chips.appendChild(h("span", { class: "chip chip--muted", text: SLICE_NAMES[row.slice] || row.slice }));
     body.appendChild(chips);
@@ -1490,21 +1492,21 @@
       const bar = h("div", { class: "probbar" });
       const track = h("div", { class: "probbar__track" });
       const fill = h("span", { class: "probbar__fill" });
-      fill.style.width = (Math.max(0, Math.min(1, row.probPos)) * 100).toFixed(2) + "%";
+      fill.style.width = `${(Math.max(0, Math.min(1, row.probPos)) * 100).toFixed(2)}%`;
       track.appendChild(fill);
       const threshold = state.overview ? state.overview.threshold : null;
       if (threshold !== null && threshold > 0 && threshold < 1) {
         const tick = h("span", { class: "probbar__tick" });
-        tick.style.left = (threshold * 100).toFixed(2) + "%";
-        tick.title = "\u5224\u5B9A\u9608\u503C " + threshold;
+        tick.style.left = `${(threshold * 100).toFixed(2)}%`;
+        tick.title = `\u5224\u5B9A\u9608\u503C ${threshold}`;
         track.appendChild(tick);
       }
       bar.appendChild(track);
       bar.appendChild(h(
         "div",
         { class: "probbar__legend" },
-        h("span", { text: "p(\u6B63\u5411) = " + fmt4(row.probPos) }),
-        h("span", { text: "p(\u8D1F\u5411) = " + fmt4(row.probNeg) })
+        h("span", { text: `p(\u6B63\u5411) = ${fmt4(row.probPos)}` }),
+        h("span", { text: `p(\u8D1F\u5411) = ${fmt4(row.probNeg)}` })
       ));
       probBox.appendChild(bar);
       body.appendChild(probBox);
@@ -1514,8 +1516,8 @@
     appendKv(dl, "\u9884\u6D4B\u6807\u7B7E", row.pred.text);
     appendKv(dl, "\u7F6E\u4FE1\u5EA6", row.conf === null ? null : fmt4(row.conf), "is-num");
     appendKv(dl, "\u6B63\u7C7B\u6982\u7387", row.probPos === null ? null : fmt4(row.probPos), "is-num");
-    appendKv(dl, "\u5EF6\u8FDF", row.latency === null ? null : fmtMs(row.latency) + " ms", "is-num");
-    appendKv(dl, "\u8BC4\u8BBA\u957F\u5EA6", row.reviewLength === null ? null : fmtInt(row.reviewLength) + " \u5B57\u7B26", "is-num");
+    appendKv(dl, "\u5EF6\u8FDF", row.latency === null ? null : `${fmtMs(row.latency)} ms`, "is-num");
+    appendKv(dl, "\u8BC4\u8BBA\u957F\u5EA6", row.reviewLength === null ? null : `${fmtInt(row.reviewLength)} \u5B57\u7B26`, "is-num");
     appendKv(dl, "\u8BED\u8A00\u5207\u7247", row.slice ? SLICE_NAMES[row.slice] || row.slice : null);
     appendKv(dl, "\u5426\u5B9A\u6807\u8BB0", row.negation === null ? null : row.negation ? "\u547D\u4E2D" : "\u672A\u547D\u4E2D");
     appendKv(dl, "\u8F6C\u6298\u6807\u8BB0", row.contrast === null ? null : row.contrast ? "\u547D\u4E2D" : "\u672A\u547D\u4E2D");
@@ -1573,7 +1575,7 @@
   var EXPORT_SCALE = 2;
   var PAPER = "#ffffff";
   function svgSize(svg) {
-    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const vb = svg.viewBox?.baseVal;
     if (vb && vb.width > 0 && vb.height > 0) return { w: vb.width, h: vb.height };
     const rect = svg.getBoundingClientRect();
     return { w: Math.max(1, rect.width), h: Math.max(1, rect.height) };
@@ -1589,7 +1591,7 @@
       let css = "";
       for (const prop of EXPORT_PROPS) {
         const value = computed.getPropertyValue(prop);
-        if (value) css += prop + ":" + value + ";";
+        if (value) css += `${prop}:${value};`;
       }
       dst.setAttribute("style", css);
     }
@@ -1600,7 +1602,7 @@
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("width", String(w * EXPORT_SCALE));
     clone.setAttribute("height", String(h2 * EXPORT_SCALE));
-    if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", "0 0 " + w + " " + h2);
+    if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", `0 0 ${w} ${h2}`);
     clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
     const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     bg.setAttribute("x", "0");
@@ -1610,7 +1612,7 @@
     bg.setAttribute("fill", PAPER);
     clone.insertBefore(bg, clone.firstChild);
     const text = new XMLSerializer().serializeToString(clone);
-    return '<?xml version="1.0" encoding="UTF-8"?>' + text;
+    return `<?xml version="1.0" encoding="UTF-8"?>${text}`;
   }
   function loadImage(url) {
     return new Promise((resolve, reject) => {
@@ -1631,7 +1633,7 @@
   function stamp() {
     const d = /* @__PURE__ */ new Date();
     const p = (n) => String(n).padStart(2, "0");
-    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    return `${d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
   }
   async function exportSvgPng(svg, slug) {
     const size = svgSize(svg);
@@ -1651,7 +1653,7 @@
       try {
         const link = document.createElement("a");
         link.href = pngUrl;
-        link.download = (slug || "chart") + "-" + stamp() + ".png";
+        link.download = `${slug || "chart"}-${stamp()}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -1665,7 +1667,7 @@
   function refreshExportButtons(root) {
     $$(".chart-export", root).forEach((btn) => {
       const host = btn.closest("figure") || btn.closest(".card");
-      const hasSvg = !!(host && host.querySelector(".chart svg"));
+      const hasSvg = !!host?.querySelector(".chart svg");
       btn.hidden = !hasSvg;
     });
   }
@@ -1705,7 +1707,7 @@
   // src/charts.ts
   function orientConfusion(matrix, labels) {
     if (!Array.isArray(matrix) || matrix.length < 2) return null;
-    const base = [0, 1].map((i) => [0, 1].map((j) => num(matrix[i] && matrix[i][j]) || 0));
+    const base = [0, 1].map((i) => [0, 1].map((j) => num(matrix[i]?.[j]) || 0));
     let order = [0, 1];
     let ordered = false;
     if (Array.isArray(labels) && labels.length >= 2) {
@@ -1760,7 +1762,7 @@
     const edges = firstArray(src, ["bin_edges", "edges", "boundaries"]);
     let bins = [];
     const objBins = Array.isArray(raw) ? raw : firstArray(src, ["bins", "data", "points", "items"]);
-    if (objBins && objBins.length && isObj(objBins[0])) {
+    if (objBins?.length && isObj(objBins[0])) {
       bins = objBins.map((b, i) => {
         const count = num(pick(b, "count", "n", "n_samples", "samples"));
         let acc = num(pick(b, "accuracy", "acc", "observed_accuracy", "correct_rate", "empirical_accuracy"));
@@ -1862,7 +1864,7 @@
         threshold: thr ? thr[i] : null
       }));
     }
-    if (!points || !points.length) return null;
+    if (!points?.length) return null;
     const out = points.map(parseRiskPoint).filter((p) => p !== null);
     if (!out.length) return null;
     out.sort((a, b) => a.coverage - b.coverage);
@@ -1881,7 +1883,7 @@
     if (!raw) return [];
     let entries = [];
     if (Array.isArray(raw)) {
-      entries = raw.map((item, i) => ({ key: str(pick(item, "slice", "name", "key")) || "slice_" + i, value: item }));
+      entries = raw.map((item, i) => ({ key: str(pick(item, "slice", "name", "key")) || `slice_${i}`, value: item }));
     } else if (isObj(raw)) {
       entries = Object.keys(raw).map((key) => ({ key, value: raw[key] }));
     }
@@ -1934,7 +1936,7 @@
       const value = root[containers[i]];
       if (!value) continue;
       if (Array.isArray(value)) {
-        entries = value.map((item, idx) => ({ key: str(pick(item, "key", "name", "id")) || "entry_" + idx, value: item }));
+        entries = value.map((item, idx) => ({ key: str(pick(item, "key", "name", "id")) || `entry_${idx}`, value: item }));
       } else if (isObj(value)) {
         const looksLikeEntry = ["n_samples", "accuracy", "macro_f1", "n", "num_samples"].some((k) => k in value);
         if (looksLikeEntry) entries = [{ key: containers[i], value }];
@@ -1977,7 +1979,7 @@
     if (custom) return custom;
     const item = EXTERNAL_ITEM_NAMES[itemKey] || itemKey;
     if (groupKey === "overall" || groupKey === "clear_label_subset") return item;
-    return (EXTERNAL_GROUP_NAMES[groupKey] || groupKey) + " \xB7 " + item;
+    return `${EXTERNAL_GROUP_NAMES[groupKey] || groupKey} \xB7 ${item}`;
   }
   function normalizeExternalSummary(summary) {
     const entries = [];
@@ -1988,7 +1990,7 @@
       const value = summary[groupKey];
       if (nestedGroups.indexOf(groupKey) >= 0 && isObj(value)) {
         Object.keys(value).forEach((itemKey) => {
-          const entry2 = normalizeOodEntry(groupKey + "." + itemKey, value[itemKey]);
+          const entry2 = normalizeOodEntry(`${groupKey}.${itemKey}`, value[itemKey]);
           if (!entry2) return;
           entry2.name = externalEntryName(groupKey, itemKey, value[itemKey]);
           entries.push(entry2);
@@ -2019,14 +2021,14 @@
   }
   function setChartMeta(container, capEl, visible) {
     if (capEl) capEl.hidden = !visible;
-    const figure = container && container.closest ? container.closest("figure") : null;
+    const figure = container?.closest ? container.closest("figure") : null;
     if (!figure) return;
     const details = figure.querySelector(".datatable");
     if (details) details.hidden = !visible;
   }
   function niceMax(v) {
     if (!(v > 0)) return 0.1;
-    const exp = Math.pow(10, Math.floor(Math.log10(v)));
+    const exp = 10 ** Math.floor(Math.log10(v));
     const f = v / exp;
     const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
     return nice * exp;
@@ -2037,7 +2039,7 @@
       box.appendChild(h(
         "span",
         { class: "chart-legend__item" },
-        h("span", { class: "chart-legend__swatch " + it.cls }),
+        h("span", { class: `chart-legend__swatch ${it.cls}` }),
         h("span", { text: it.text })
       ));
     });
@@ -2045,7 +2047,7 @@
   }
   function makeHit(group, link, ariaLabel) {
     const active = getActiveLinkKey() === link.key;
-    group.setAttribute("class", "chart-hit" + (active ? " is-active" : ""));
+    group.setAttribute("class", `chart-hit${active ? " is-active" : ""}`);
     group.setAttribute("role", "button");
     group.setAttribute("tabindex", "0");
     group.setAttribute("aria-pressed", active ? "true" : "false");
@@ -2072,7 +2074,9 @@
   function showTip(tip, container, clientX, clientY, title, lines) {
     clear(tip);
     tip.appendChild(h("p", { class: "chart-tip__title", text: title }));
-    lines.forEach((line) => tip.appendChild(h("p", { text: line })));
+    lines.forEach((line) => {
+      tip.appendChild(h("p", { text: line }));
+    });
     tip.hidden = false;
     const rect = container.getBoundingClientRect();
     const tw = tip.offsetWidth;
@@ -2082,8 +2086,8 @@
     if (left < 0) left = 0;
     let top = clientY - rect.top - th - 12;
     if (top < 0) top = clientY - rect.top + 18;
-    tip.style.left = Math.round(left) + "px";
-    tip.style.top = Math.round(top) + "px";
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
   }
   function hideTip(tip) {
     tip.hidden = true;
@@ -2111,7 +2115,7 @@
     const gap = 6;
     const H = top + cell * 2 + gap + 44;
     const svg = s("svg", {
-      viewBox: "0 0 " + W + " " + H,
+      viewBox: `0 0 ${W} ${H}`,
       role: "img",
       "aria-labelledby": "cm-title cm-desc"
     });
@@ -2119,10 +2123,10 @@
     svg.appendChild(s(
       "desc",
       { id: "cm-desc" },
-      "\u771F\u5B9E\u8D1F\u5411\u9884\u6D4B\u4E3A\u8D1F\u5411 " + m[0][0] + " \u6761\uFF0C\u8BEF\u5224\u4E3A\u6B63\u5411 " + m[0][1] + " \u6761\uFF1B\u771F\u5B9E\u6B63\u5411\u9884\u6D4B\u4E3A\u6B63\u5411 " + m[1][1] + " \u6761\uFF0C\u8BEF\u5224\u4E3A\u8D1F\u5411 " + m[1][0] + " \u6761\u3002"
+      `\u771F\u5B9E\u8D1F\u5411\u9884\u6D4B\u4E3A\u8D1F\u5411 ${m[0][0]} \u6761\uFF0C\u8BEF\u5224\u4E3A\u6B63\u5411 ${m[0][1]} \u6761\uFF1B\u771F\u5B9E\u6B63\u5411\u9884\u6D4B\u4E3A\u6B63\u5411 ${m[1][1]} \u6761\uFF0C\u8BEF\u5224\u4E3A\u8D1F\u5411 ${m[1][0]} \u6761\u3002`
     ));
     svg.appendChild(s("text", { class: "svg-label", x: left + cell + gap / 2, y: 18, "text-anchor": "middle" }, "\u9884\u6D4B\u7C7B\u522B"));
-    svg.appendChild(s("text", { class: "svg-label", x: 20, y: top + cell + gap / 2, "text-anchor": "middle", transform: "rotate(-90 20 " + (top + cell + gap / 2) + ")" }, "\u771F\u5B9E\u7C7B\u522B"));
+    svg.appendChild(s("text", { class: "svg-label", x: 20, y: top + cell + gap / 2, "text-anchor": "middle", transform: `rotate(-90 20 ${top + cell + gap / 2})` }, "\u771F\u5B9E\u7C7B\u522B"));
     for (let c = 0; c < 2; c++) {
       svg.appendChild(s("text", {
         class: "svg-axis",
@@ -2147,11 +2151,11 @@
         const x = left + c * (cell + gap);
         const y = top + r * (cell + gap);
         const group = s("g");
-        const shareText = rowTotals[r] ? (value / rowTotals[r] * 100).toFixed(1) + "%" : "\u2014";
+        const shareText = rowTotals[r] ? `${(value / rowTotals[r] * 100).toFixed(1)}%` : "\u2014";
         group.appendChild(s(
           "title",
           null,
-          "\u771F\u5B9E " + classNames[r] + " \u2192 \u9884\u6D4B " + classNames[c] + "\uFF1A" + value + " \u6761" + (rowTotals[r] ? "\uFF08\u5360\u8BE5\u884C " + (value / rowTotals[r] * 100).toFixed(1) + "%\uFF09" : "") + "\u3002\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002"
+          "\u771F\u5B9E " + classNames[r] + " \u2192 \u9884\u6D4B " + classNames[c] + "\uFF1A" + value + " \u6761" + (rowTotals[r] ? `\uFF08\u5360\u8BE5\u884C ${(value / rowTotals[r] * 100).toFixed(1)}%\uFF09` : "") + "\u3002\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002"
         ));
         group.appendChild(s("rect", {
           class: "svg-cell",
@@ -2180,19 +2184,19 @@
           y: y + cell / 2 + 26,
           "text-anchor": "middle",
           fill: subColor
-        }, isDiag ? "\u6B63\u786E \xB7 " + shareText : "\u8BEF\u5224 \xB7 " + shareText));
+        }, isDiag ? `\u6B63\u786E \xB7 ${shareText}` : `\u8BEF\u5224 \xB7 ${shareText}`));
         const kindText = isDiag ? "\u6B63\u786E" : r === 1 ? "FN" : "FP";
         makeHit(group, {
-          key: "cm:" + r + ":" + c,
+          key: `cm:${r}:${c}`,
           source: "\u6DF7\u6DC6\u77E9\u9635",
-          label: "\u771F\u5B9E" + shortNames[r] + " \u2192 \u9884\u6D4B" + shortNames[c] + "\uFF08" + kindText + "\uFF09",
+          label: `\u771F\u5B9E${shortNames[r]} \u2192 \u9884\u6D4B${shortNames[c]}\uFF08${kindText}\uFF09`,
           filters: {
             label: String(r),
             pred: String(c),
             correct: isDiag ? "correct" : "wrong",
             sort: isDiag ? "conf_desc" : "error_first"
           }
-        }, "\u771F\u5B9E" + shortNames[r] + "\u3001\u9884\u6D4B" + shortNames[c] + "\uFF1A" + value + " \u6761\uFF0C\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009");
+        }, `\u771F\u5B9E${shortNames[r]}\u3001\u9884\u6D4B${shortNames[c]}\uFF1A${value} \u6761\uFF0C\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009`);
         svg.appendChild(group);
       }
     }
@@ -2268,13 +2272,13 @@
     const stripBot = 312;
     const sx = (v) => x0 + (v - d0) / (d1 - d0) * (x1 - x0);
     const sy = (v) => yBot - v * (yBot - yTop);
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-labelledby": "rel-title rel-desc" });
-    svg.appendChild(s("title", { id: "rel-title" }, "\u53EF\u9760\u6027\u56FE\uFF1A\u5404\u7F6E\u4FE1\u5EA6\u5206\u7BB1\u7684\u5B9E\u9645\u51C6\u786E\u7387"));
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-labelledby": "rel-title rel-desc" });
+    svg.appendChild(s("title", { id: "rel-title" }, "\u53EF\u9760\u6027\u56FE\uFF1A\u5404\u7F6E\u4FE1\u5EA6\u5206\u7EC4\u7684\u5B9E\u9645\u51C6\u786E\u7387"));
     const usableBins = bins.filter((b) => b.acc !== null && b.count !== 0);
     svg.appendChild(s(
       "desc",
       { id: "rel-desc" },
-      "\u5171 " + bins.length + " \u4E2A\u5206\u7BB1\uFF0C\u5176\u4E2D " + usableBins.length + " \u4E2A\u6709\u6837\u672C\uFF1B\u865A\u7EBF\u4E3A\u7406\u60F3\u6821\u51C6\uFF1B\u7EA2\u8272\u67F1\u4E3A\u8FC7\u5EA6\u81EA\u4FE1\uFF08\u51C6\u786E\u7387\u4F4E\u4E8E\u5E73\u5747\u7F6E\u4FE1\u5EA6\uFF09\uFF0C\u84DD\u8272\u67F1\u4E3A\u4E0D\u8DB3\u81EA\u4FE1\u3002"
+      "\u5171 " + bins.length + " \u4E2A\u5206\u7EC4\uFF0C\u5176\u4E2D " + usableBins.length + " \u4E2A\u6709\u6837\u672C\uFF1B\u865A\u7EBF\u4E3A\u7406\u60F3\u60C5\u51B5\uFF1B\u7EA2\u8272\u67F1\u8868\u793A\u51C6\u786E\u7387\u4F4E\u4E8E\u5E73\u5747\u7F6E\u4FE1\u5EA6\uFF0C\u84DD\u8272\u67F1\u8868\u793A\u9AD8\u4E8E\u5E73\u5747\u7F6E\u4FE1\u5EA6\u3002"
     ));
     for (const tick of [0, 0.25, 0.5, 0.75, 1]) {
       svg.appendChild(s("line", { class: "svg-grid", x1: x0, x2: x1, y1: sy(tick), y2: sy(tick) }));
@@ -2307,14 +2311,14 @@
         if (gap !== null && gap < -1e-9) over += 1;
         if (gap !== null && gap > 1e-9) under += 1;
         const rect = s("rect", {
-          class: "svg-bar" + tone,
+          class: `svg-bar${tone}`,
           x: bx,
           y: by,
           width: bw,
           height: Math.max(0, yBot - by),
           rx: 2
         });
-        const toneText = gap === null ? "" : (gap < -1e-9 ? "\uFF0C\u8FC7\u5EA6\u81EA\u4FE1 " : gap > 1e-9 ? "\uFF0C\u4E0D\u8DB3\u81EA\u4FE1 " : "\uFF0C\u4E0E\u7F6E\u4FE1\u5EA6\u6301\u5E73 ") + (gap === null ? "" : Math.abs(gap).toFixed(3));
+        const toneText = gap === null ? "" : (gap < -1e-9 ? "\uFF0C\u51C6\u786E\u7387\u4F4E\u4E8E\u5E73\u5747\u7F6E\u4FE1\u5EA6 " : gap > 1e-9 ? "\uFF0C\u51C6\u786E\u7387\u9AD8\u4E8E\u5E73\u5747\u7F6E\u4FE1\u5EA6 " : "\uFF0C\u4E0E\u7F6E\u4FE1\u5EA6\u6301\u5E73 ") + (gap === null ? "" : Math.abs(gap).toFixed(3));
         rect.appendChild(s(
           "title",
           null,
@@ -2345,21 +2349,21 @@
     });
     svg.appendChild(s("line", { class: "svg-axis-line", x1: x0, x2: x1, y1: yBot, y2: yBot }));
     svg.appendChild(s("line", { class: "svg-axis-line", x1: x0, x2: x1, y1: stripBot, y2: stripBot }));
-    svg.appendChild(s("text", { class: "svg-axis", x: x0, y: stripTop - 12 }, "\u5404\u7BB1\u6837\u672C\u6570\uFF08\u6700\u9AD8 " + fmtInt(maxCount) + " \u6761\uFF09"));
+    svg.appendChild(s("text", { class: "svg-axis", x: x0, y: stripTop - 12 }, `\u5404\u7EC4\u6837\u672C\u6570\uFF08\u6700\u9AD8 ${fmtInt(maxCount)} \u6761\uFF09`));
     svg.appendChild(s("text", { class: "svg-label", x: (x0 + x1) / 2, y: H - 12, "text-anchor": "middle" }, "\u9884\u6D4B\u7C7B\u522B\u7F6E\u4FE1\u5EA6"));
     svg.appendChild(s("text", {
       class: "svg-label",
       x: 16,
       y: (yTop + yBot) / 2,
       "text-anchor": "middle",
-      transform: "rotate(-90 16 " + (yTop + yBot) / 2 + ")"
+      transform: `rotate(-90 16 ${(yTop + yBot) / 2})`
     }, "\u5B9E\u9645\u51C6\u786E\u7387"));
     container.appendChild(svg);
     container.appendChild(legend([
-      { cls: "swatch--over", text: "\u8FC7\u5EA6\u81EA\u4FE1\uFF08\u51C6\u786E\u7387 < \u5E73\u5747\u7F6E\u4FE1\u5EA6\uFF09" + (over ? " " + over + " \u7BB1" : "") },
-      { cls: "swatch--under", text: "\u4E0D\u8DB3\u81EA\u4FE1\uFF08\u51C6\u786E\u7387 > \u5E73\u5747\u7F6E\u4FE1\u5EA6\uFF09" + (under ? " " + under + " \u7BB1" : "") }
+      { cls: "swatch--over", text: `\u51C6\u786E\u7387\u4F4E\u4E8E\u5E73\u5747\u7F6E\u4FE1\u5EA6${over ? `\uFF1A${over} \u7EC4` : ""}` },
+      { cls: "swatch--under", text: `\u51C6\u786E\u7387\u9AD8\u4E8E\u5E73\u5747\u7F6E\u4FE1\u5EA6${under ? `\uFF1A${under} \u7EC4` : ""}` }
     ]));
-    capEl.textContent = "\u67F1\u9AD8\u4E3A\u5404\u5206\u7BB1\u7684\u5B9E\u9645\u51C6\u786E\u7387\uFF0C\u865A\u7EBF\u4E3A\u7406\u60F3\u6821\u51C6\uFF1B\u67F1\u8272\u8868\u793A\u51C6\u786E\u7387\u4E0E\u5E73\u5747\u7F6E\u4FE1\u5EA6\u7684\u9AD8\u4F4E\u5173\u7CFB\uFF0C\u7EC6\u7AD6\u7EBF\u8FDE\u63A5\u67F1\u9876\u4E0E\u7406\u60F3\u6821\u51C6\u7EBF\uFF08\u6821\u51C6\u5DEE\u8DDD\uFF09\u3002\u4E0B\u65B9\u7070\u8272\u6761\u4E3A\u7BB1\u5185\u6837\u672C\u6570\u3002" + (rel.nBins ? "\u5206\u7BB1\u6570 " + rel.nBins + "\uFF08\u7B49\u5BBD\uFF09\u3002" : "") + (rel.inferred ? "\u540E\u7AEF\u672A\u63D0\u4F9B\u5206\u7BB1\u8FB9\u754C\uFF0C\u6A2A\u8F74\u4F4D\u7F6E\u6309\u7B49\u5BBD\u533A\u95F4\u63A8\u65AD\u3002" : "");
+    capEl.textContent = "\u67F1\u9AD8\u662F\u5404\u7EC4\u7684\u5B9E\u9645\u51C6\u786E\u7387\uFF0C\u865A\u7EBF\u662F\u7406\u60F3\u60C5\u51B5\uFF1B\u67F1\u8272\u8868\u793A\u51C6\u786E\u7387\u9AD8\u4E8E\u8FD8\u662F\u4F4E\u4E8E\u5E73\u5747\u7F6E\u4FE1\u5EA6\u3002\u7EC6\u7AD6\u7EBF\u8FDE\u63A5\u67F1\u9876\u4E0E\u865A\u7EBF\uFF0C\u8868\u793A\u4E24\u8005\u7684\u5DEE\u8DDD\uFF1B\u4E0B\u65B9\u7070\u8272\u6761\u662F\u7EC4\u5185\u6837\u672C\u6570\u3002" + (rel.nBins ? `\u6309\u7F6E\u4FE1\u5EA6\u5206\u6210 ${rel.nBins} \u7EC4\u3002` : "") + (rel.inferred ? "\u540E\u7AEF\u672A\u63D0\u4F9B\u5206\u7EC4\u8FB9\u754C\uFF0C\u6A2A\u8F74\u4F4D\u7F6E\u6309\u7B49\u8DDD\u533A\u95F4\u63A8\u65AD\u3002" : "");
     const table = h("table", { class: "minitable" });
     table.appendChild(h("thead", null, h(
       "tr",
@@ -2372,7 +2376,7 @@
     )));
     const tb = h("tbody");
     bins.forEach((b) => {
-      const rangeText = b.lower !== null && b.upper !== null ? b.lower.toFixed(3) + "\u2013" + b.upper.toFixed(3) : "\u2014";
+      const rangeText = b.lower !== null && b.upper !== null ? `${b.lower.toFixed(3)}\u2013${b.upper.toFixed(3)}` : "\u2014";
       const gap = b.acc !== null && b.conf !== null ? b.acc - b.conf : null;
       tb.appendChild(h(
         "tr",
@@ -2429,12 +2433,12 @@
     const yBot = 282;
     const sx = (v) => x0 + v * (x1 - x0);
     const sy = (v) => yBot - v / yMax * (yBot - yTop);
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-labelledby": "rc-title rc-desc" });
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-labelledby": "rc-title rc-desc" });
     svg.appendChild(s("title", { id: "rc-title" }, "\u98CE\u9669\u2014\u8986\u76D6\u66F2\u7EBF"));
     svg.appendChild(s(
       "desc",
       { id: "rc-desc" },
-      "\u5171 " + pts.length + " \u4E2A\u70B9\uFF1B\u8986\u76D6\u7387\u4ECE " + pts[0].coverage.toFixed(2) + " \u5230 " + pts[pts.length - 1].coverage.toFixed(2) + "\uFF0C\u98CE\u9669\u6700\u9AD8 " + maxRisk.toFixed(4) + (baselineRisk === null ? "\uFF1B\u540E\u7AEF\u672A\u63D0\u4F9B\u968F\u673A\u62D2\u7B54\u57FA\u7EBF\u3002" : "\uFF1B\u865A\u7EBF\u4E3A\u968F\u673A\u62D2\u7B54\u57FA\u7EBF " + baselineRisk.toFixed(4) + "\u3002")
+      "\u5171 " + pts.length + " \u4E2A\u70B9\uFF1B\u8986\u76D6\u7387\u4ECE " + pts[0].coverage.toFixed(2) + " \u5230 " + pts[pts.length - 1].coverage.toFixed(2) + "\uFF0C\u98CE\u9669\u6700\u9AD8 " + maxRisk.toFixed(4) + (baselineRisk === null ? "\uFF1B\u540E\u7AEF\u672A\u63D0\u4F9B\u968F\u673A\u62D2\u7B54\u57FA\u7EBF\u3002" : `\uFF1B\u865A\u7EBF\u4E3A\u968F\u673A\u62D2\u7B54\u57FA\u7EBF ${baselineRisk.toFixed(4)}\u3002`)
     ));
     const tickCount = 4;
     for (let i = 0; i <= tickCount; i++) {
@@ -2448,8 +2452,8 @@
     }
     const first = pts[0];
     const last = pts[pts.length - 1];
-    const linePath = pts.map((p, i) => (i === 0 ? "M" : "L") + sx(p.coverage).toFixed(2) + " " + sy(p.risk).toFixed(2)).join(" ");
-    const areaPath = linePath + " L" + sx(last.coverage).toFixed(2) + " " + yBot + " L" + sx(first.coverage).toFixed(2) + " " + yBot + " Z";
+    const linePath = pts.map((p, i) => `${(i === 0 ? "M" : "L") + sx(p.coverage).toFixed(2)} ${sy(p.risk).toFixed(2)}`).join(" ");
+    const areaPath = `${linePath} L${sx(last.coverage).toFixed(2)} ${yBot} L${sx(first.coverage).toFixed(2)} ${yBot} Z`;
     svg.appendChild(s("path", { class: "svg-area", d: areaPath }));
     if (baselineRisk !== null) {
       svg.appendChild(s("line", { class: "svg-baseline", x1: x0, x2: x1, y1: sy(baselineRisk), y2: sy(baselineRisk) }));
@@ -2458,7 +2462,7 @@
         x: x0 + 6,
         y: sy(baselineRisk) - 6,
         "text-anchor": "start"
-      }, "\u968F\u673A\u62D2\u7B54\u57FA\u7EBF " + fmtPct(baselineRisk, 2)));
+      }, `\u968F\u673A\u62D2\u7B54\u57FA\u7EBF ${fmtPct(baselineRisk, 2)}`));
     }
     svg.appendChild(s("path", { class: "svg-line", d: linePath }));
     if (pts.length <= 60) {
@@ -2467,7 +2471,7 @@
         dot.appendChild(s(
           "title",
           null,
-          "\u8986\u76D6\u7387 " + p.coverage.toFixed(3) + "\uFF0C\u98CE\u9669 " + p.risk.toFixed(4) + (p.kept === null ? "" : "\uFF0C\u4FDD\u7559 " + p.kept + " \u6761") + (p.threshold === null ? "" : "\uFF0C\u9608\u503C " + p.threshold)
+          "\u8986\u76D6\u7387 " + p.coverage.toFixed(3) + "\uFF0C\u98CE\u9669 " + p.risk.toFixed(4) + (p.kept === null ? "" : `\uFF0C\u4FDD\u7559 ${p.kept} \u6761`) + (p.threshold === null ? "" : `\uFF0C\u9608\u503C ${p.threshold}`)
         ));
         svg.appendChild(dot);
       });
@@ -2488,7 +2492,7 @@
         x: sx(op.coverage) - 10,
         y: sy(op.risk) - 10,
         "text-anchor": "end"
-      }, op.threshold === null ? "\u5F53\u524D\u5DE5\u4F5C\u70B9" : "\u9608\u503C " + op.threshold + "\uFF08\u53EA\u8BFB\u6807\u8BB0\uFF09"));
+      }, op.threshold === null ? "\u5F53\u524D\u5DE5\u4F5C\u70B9" : `\u9608\u503C ${op.threshold}\uFF08\u53EA\u8BFB\u6807\u8BB0\uFF09`));
     }
     svg.appendChild(s("line", { class: "svg-axis-line", x1: x0, x2: x1, y1: yBot, y2: yBot }));
     svg.appendChild(s("text", { class: "svg-label", x: (x0 + x1) / 2, y: H - 12, "text-anchor": "middle" }, "\u8986\u76D6\u7387\uFF08\u4FDD\u7559\u6837\u672C\u6BD4\u4F8B\uFF09"));
@@ -2497,7 +2501,7 @@
       x: 16,
       y: (yTop + yBot) / 2,
       "text-anchor": "middle",
-      transform: "rotate(-90 16 " + (yTop + yBot) / 2 + ")"
+      transform: `rotate(-90 16 ${(yTop + yBot) / 2})`
     }, "\u98CE\u9669\uFF08\u9519\u8BEF\u7387\uFF09"));
     const guide = s("line", { class: "svg-guide", x1: x0, x2: x0, y1: yTop, y2: yBot, visibility: "hidden" });
     const focus = s("circle", { class: "svg-dot--focus", cx: x0, cy: yBot, r: 4.5, visibility: "hidden" });
@@ -2521,15 +2525,15 @@
       focus.setAttribute("cx", String(px));
       focus.setAttribute("cy", String(sy(p.risk)));
       focus.setAttribute("visibility", "visible");
-      const keptText = p.kept !== null ? fmtInt(p.kept) + " \u6761" : nTotal !== null ? "\u2248 " + fmtInt(Math.round(p.coverage * nTotal)) + " \u6761\uFF08\u6309\u8986\u76D6\u7387\u6298\u7B97\uFF09" : "\u540E\u7AEF\u672A\u63D0\u4F9B";
+      const keptText = p.kept !== null ? `${fmtInt(p.kept)} \u6761` : nTotal !== null ? `\u2248 ${fmtInt(Math.round(p.coverage * nTotal))} \u6761\uFF08\u6309\u8986\u76D6\u7387\u6298\u7B97\uFF09` : "\u540E\u7AEF\u672A\u63D0\u4F9B";
       const lines = [
-        "\u98CE\u9669\uFF08\u9519\u8BEF\u7387\uFF09 " + fmtPct(p.risk, 2),
-        "\u4FDD\u7559\u6570 " + keptText
+        `\u98CE\u9669\uFF08\u9519\u8BEF\u7387\uFF09 ${fmtPct(p.risk, 2)}`,
+        `\u4FDD\u7559\u6570 ${keptText}`
       ];
-      if (p.rejected !== null) lines.push("\u62D2\u7B54\u6570 " + fmtInt(p.rejected) + " \u6761");
-      if (p.threshold !== null) lines.push("\u7F6E\u4FE1\u5EA6\u9608\u503C " + p.threshold);
-      if (baselineRisk !== null) lines.push("\u968F\u673A\u57FA\u7EBF " + fmtPct(baselineRisk, 2));
-      showTip(tip, container, me.clientX, me.clientY, "\u8986\u76D6\u7387 " + fmtPct(p.coverage, 2), lines);
+      if (p.rejected !== null) lines.push(`\u62D2\u7B54\u6570 ${fmtInt(p.rejected)} \u6761`);
+      if (p.threshold !== null) lines.push(`\u7F6E\u4FE1\u5EA6\u9608\u503C ${p.threshold}`);
+      if (baselineRisk !== null) lines.push(`\u968F\u673A\u57FA\u7EBF ${fmtPct(baselineRisk, 2)}`);
+      showTip(tip, container, me.clientX, me.clientY, `\u8986\u76D6\u7387 ${fmtPct(p.coverage, 2)}`, lines);
     };
     const clearHover = () => {
       guide.setAttribute("visibility", "hidden");
@@ -2538,8 +2542,8 @@
     };
     overlay.addEventListener("mousemove", setHover);
     overlay.addEventListener("mouseleave", clearHover);
-    const opText = rc.operating ? "\u7EA2\u5708\u4E3A\u540E\u7AEF\u6807\u6CE8\u7684\u5F53\u524D\u5DE5\u4F5C\u70B9\uFF08\u8986\u76D6 " + fmtPct(rc.operating.coverage, 2) + "\u3001\u98CE\u9669 " + fmtPct(rc.operating.risk, 2) + "\uFF09\uFF0C\u4EC5\u4F5C\u4F4D\u7F6E\u6807\u8BB0\uFF0C\u754C\u9762\u4E0D\u63D0\u4F9B\u9608\u503C\u8C03\u8282\u3002" : rc.operatingProvided ? "\u540E\u7AEF\u63D0\u4F9B\u4E86 operating_point \u5B57\u6BB5\u4F46\u65E0\u6CD5\u89E3\u6790\uFF0C\u56FE\u4E2D\u4E0D\u6807\u6CE8\u5DE5\u4F5C\u70B9\u3002" : "\u540E\u7AEF\u672A\u63D0\u4F9B\u5DE5\u4F5C\u70B9\uFF08operating_point\uFF09\uFF0C\u56FE\u4E2D\u4E0D\u6807\u6CE8\u5DE5\u4F5C\u70B9\u3002";
-    capEl.textContent = "\u6309\u7F6E\u4FE1\u5EA6\u4ECE\u9AD8\u5230\u4F4E\u4FDD\u7559\u6837\u672C\uFF1A\u6A2A\u8F74\u4E3A\u4FDD\u7559\u6BD4\u4F8B\uFF0C\u7EB5\u8F74\u4E3A\u4FDD\u7559\u6837\u672C\u4E2D\u7684\u9519\u8BEF\u7387\uFF0C\u66F2\u7EBF\u8D8A\u4F4E\u8D8A\u597D\uFF1B\u6D45\u8272\u9634\u5F71\u4E3A\u66F2\u7EBF\u4E0B\u9762\u79EF\u3002" + (baselineRisk !== null ? "\u865A\u7EBF\u4E3A\u968F\u673A\u62D2\u7B54\u57FA\u7EBF\uFF08" + fmtPct(baselineRisk, 2) + "\uFF09" + (rc.baseline && rc.baseline.description ? "\uFF1A" + rc.baseline.description + "\u3002" : "\uFF0C\u5373\u6574\u4F53\u9519\u8BEF\u7387\u5E38\u6570\u7EBF\u3002") : "\u540E\u7AEF\u672A\u63D0\u4F9B\u968F\u673A\u62D2\u7B54\u57FA\u7EBF\uFF0C\u56FE\u4E2D\u4E0D\u7ED8\u5236\u57FA\u7EBF\u3002") + opText + "\u60AC\u505C\u53EF\u67E5\u770B\u8BE5\u70B9\u7684\u8986\u76D6\u7387\u3001\u98CE\u9669\u4E0E\u4FDD\u7559\u6570\u3002";
+    const opText = rc.operating ? `\u7EA2\u5708\u4E3A\u540E\u7AEF\u6807\u6CE8\u7684\u5F53\u524D\u5DE5\u4F5C\u70B9\uFF08\u8986\u76D6 ${fmtPct(rc.operating.coverage, 2)}\u3001\u98CE\u9669 ${fmtPct(rc.operating.risk, 2)}\uFF09\uFF0C\u4EC5\u4F5C\u4F4D\u7F6E\u6807\u8BB0\uFF0C\u754C\u9762\u4E0D\u63D0\u4F9B\u9608\u503C\u8C03\u8282\u3002` : rc.operatingProvided ? "\u540E\u7AEF\u63D0\u4F9B\u4E86 operating_point \u5B57\u6BB5\u4F46\u65E0\u6CD5\u89E3\u6790\uFF0C\u56FE\u4E2D\u4E0D\u6807\u6CE8\u5DE5\u4F5C\u70B9\u3002" : "\u540E\u7AEF\u672A\u63D0\u4F9B\u5DE5\u4F5C\u70B9\uFF08operating_point\uFF09\uFF0C\u56FE\u4E2D\u4E0D\u6807\u6CE8\u5DE5\u4F5C\u70B9\u3002";
+    capEl.textContent = "\u6309\u7F6E\u4FE1\u5EA6\u4ECE\u9AD8\u5230\u4F4E\u4FDD\u7559\u6837\u672C\uFF1A\u6A2A\u8F74\u662F\u4FDD\u7559\u6BD4\u4F8B\uFF0C\u7EB5\u8F74\u662F\u4FDD\u7559\u6837\u672C\u91CC\u7684\u9519\u8BEF\u7387\u3002\u66F2\u7EBF\u79BB\u5DE6\u4E0B\u89D2\u8D8A\u8FD1\uFF0C\u8BF4\u660E\u9AD8\u7F6E\u4FE1\u5EA6\u6837\u672C\u7684\u9519\u8BEF\u8D8A\u5C11\u3002\u6D45\u8272\u9634\u5F71\u662F\u66F2\u7EBF\u4E0B\u9762\u79EF\u3002" + (baselineRisk !== null ? "\u865A\u7EBF\u4E3A\u968F\u673A\u62D2\u7B54\u57FA\u7EBF\uFF08" + fmtPct(baselineRisk, 2) + "\uFF09" + (rc.baseline?.description ? `\uFF1A${rc.baseline.description}\u3002` : "\uFF0C\u5373\u6574\u4F53\u9519\u8BEF\u7387\u5E38\u6570\u7EBF\u3002") : "\u540E\u7AEF\u672A\u63D0\u4F9B\u968F\u673A\u62D2\u7B54\u57FA\u7EBF\uFF0C\u56FE\u4E2D\u4E0D\u7ED8\u5236\u57FA\u7EBF\u3002") + opText + "\u60AC\u505C\u53EF\u67E5\u770B\u8BE5\u70B9\u7684\u8986\u76D6\u7387\u3001\u98CE\u9669\u4E0E\u4FDD\u7559\u6570\u3002";
     const table = h("table", { class: "minitable" });
     table.appendChild(h("thead", null, h(
       "tr",
@@ -2644,7 +2648,7 @@
   }
   function buildLengthStats(rows) {
     const bins = LENGTH_EDGES.map((lo, i) => ({
-      key: "len:" + i,
+      key: `len:${i}`,
       label: LENGTH_LABELS[i] || String(lo),
       lo,
       hi: i + 1 < LENGTH_EDGES.length ? LENGTH_EDGES[i + 1] : null,
@@ -2695,12 +2699,12 @@
     const yMax = Math.max(4, Math.ceil(maxCount / 4) * 4);
     const sx = (v) => x0 + (v - data.lo) / (data.hi - data.lo) * (x1 - x0);
     const sy = (v) => yBot - v / yMax * (yBot - yTop);
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-labelledby": "eh-title eh-desc" });
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-labelledby": "eh-title eh-desc" });
     svg.appendChild(s("title", { id: "eh-title" }, "FN \u4E0E FP \u7684\u7F6E\u4FE1\u5EA6\u5206\u5E03"));
     svg.appendChild(s(
       "desc",
       { id: "eh-desc" },
-      "\u5171 " + (data.fn + data.fp) + " \u6761\u9519\u8BEF\uFF1AFN " + data.fn + " \u6761\uFF0CFP " + data.fp + " \u6761\uFF1B\u6A2A\u8F74\u4E3A\u9884\u6D4B\u7C7B\u522B\u7F6E\u4FE1\u5EA6\u3002"
+      `\u5171 ${data.fn + data.fp} \u6761\u9519\u8BEF\uFF1AFN ${data.fn} \u6761\uFF0CFP ${data.fp} \u6761\uFF1B\u6A2A\u8F74\u4E3A\u9884\u6D4B\u7C7B\u522B\u7F6E\u4FE1\u5EA6\u3002`
     ));
     for (let i = 0; i <= 4; i++) {
       const v = yMax / 4 * i;
@@ -2721,7 +2725,7 @@
         const y = sy(pair.count);
         const group = s("g");
         const rect = s("rect", {
-          class: "svg-bar " + (pair.kind === "fn" ? "svg-bar--fn" : "svg-bar--fp"),
+          class: `svg-bar ${pair.kind === "fn" ? "svg-bar--fn" : "svg-bar--fp"}`,
           x: pair.x,
           y,
           width: half,
@@ -2729,16 +2733,16 @@
           rx: 2
         });
         const kindText = pair.kind === "fn" ? "FN\uFF08\u771F\u5B9E\u6B63\u5411 \u2192 \u9884\u6D4B\u8D1F\u5411\uFF09" : "FP\uFF08\u771F\u5B9E\u8D1F\u5411 \u2192 \u9884\u6D4B\u6B63\u5411\uFF09";
-        const rangeText = b.lo.toFixed(2) + "\u2013" + b.hi.toFixed(2);
-        group.appendChild(s("title", null, kindText + "\uFF0C\u7F6E\u4FE1\u5EA6 " + rangeText + "\uFF1A" + pair.count + " \u6761\u3002\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002"));
+        const rangeText = `${b.lo.toFixed(2)}\u2013${b.hi.toFixed(2)}`;
+        group.appendChild(s("title", null, `${kindText}\uFF0C\u7F6E\u4FE1\u5EA6 ${rangeText}\uFF1A${pair.count} \u6761\u3002\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002`));
         group.appendChild(rect);
         const isLast = i === data.bins.length - 1;
         const lo = b.lo;
         const hi = b.hi;
         makeHit(group, {
-          key: "hist:" + pair.kind + ":" + i,
+          key: `hist:${pair.kind}:${i}`,
           source: "FN/FP \u7F6E\u4FE1\u5EA6\u5206\u5E03",
-          label: kindText + " \xB7 \u7F6E\u4FE1\u5EA6 " + rangeText,
+          label: `${kindText} \xB7 \u7F6E\u4FE1\u5EA6 ${rangeText}`,
           filters: {
             correct: "wrong",
             label: pair.kind === "fn" ? "1" : "0",
@@ -2746,7 +2750,7 @@
             sort: "conf_desc"
           },
           test: (row) => row.conf !== null && row.conf >= lo && (isLast ? row.conf <= hi : row.conf < hi)
-        }, kindText + "\uFF0C\u7F6E\u4FE1\u5EA6 " + rangeText + "\uFF0C" + pair.count + " \u6761\uFF0C\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009");
+        }, `${kindText}\uFF0C\u7F6E\u4FE1\u5EA6 ${rangeText}\uFF0C${pair.count} \u6761\uFF0C\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009`);
         svg.appendChild(group);
       });
     });
@@ -2762,14 +2766,14 @@
       x: 16,
       y: (yTop + yBot) / 2,
       "text-anchor": "middle",
-      transform: "rotate(-90 16 " + (yTop + yBot) / 2 + ")"
+      transform: `rotate(-90 16 ${(yTop + yBot) / 2})`
     }, "\u9519\u8BEF\u6761\u6570"));
     container.appendChild(svg);
     container.appendChild(legend([
       { cls: "swatch--fp", text: "FP\uFF08\u771F\u5B9E\u8D1F\u5411 \u2192 \u9884\u6D4B\u6B63\u5411\uFF09" },
       { cls: "swatch--fn", text: "FN\uFF08\u771F\u5B9E\u6B63\u5411 \u2192 \u9884\u6D4B\u8D1F\u5411\uFF09" }
     ]));
-    capEl.textContent = "\u4EC5\u7EDF\u8BA1\u9884\u6D4B\u9519\u8BEF\u7684\u6837\u672C\uFF0C\u5171 " + fmtInt(data.fn + data.fp) + " \u6761\uFF08FN " + fmtInt(data.fn) + " \u6761\u3001FP " + fmtInt(data.fp) + " \u6761\uFF09\uFF1B\u6A2A\u8F74\u4E3A\u9884\u6D4B\u7C7B\u522B\u7F6E\u4FE1\u5EA6\uFF0C\u533A\u95F4 [" + data.lo.toFixed(2) + ", " + data.hi.toFixed(2) + "] \u7B49\u5BBD 10 \u7BB1\u3002\u70B9\u51FB\u67F1\u4F53\u53EF\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u5BF9\u5E94\u6837\u672C\uFF0C\u518D\u6B21\u70B9\u51FB\u53D6\u6D88\u3002";
+    capEl.textContent = "\u4EC5\u7EDF\u8BA1\u9884\u6D4B\u9519\u8BEF\u7684\u6837\u672C\uFF0C\u5171 " + fmtInt(data.fn + data.fp) + " \u6761\uFF08FN " + fmtInt(data.fn) + " \u6761\u3001FP " + fmtInt(data.fp) + " \u6761\uFF09\uFF1B\u6A2A\u8F74\u662F\u9884\u6D4B\u7C7B\u522B\u7F6E\u4FE1\u5EA6\uFF0C\u533A\u95F4 [" + data.lo.toFixed(2) + ", " + data.hi.toFixed(2) + "] \u5185\u6309\u7F6E\u4FE1\u5EA6\u5747\u5206\u4E3A 10 \u7EC4\u3002\u70B9\u51FB\u67F1\u4F53\u53EF\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u5BF9\u5E94\u6837\u672C\uFF0C\u518D\u6B21\u70B9\u51FB\u53D6\u6D88\u3002";
     const table = h("table", { class: "minitable" });
     table.appendChild(h("thead", null, h(
       "tr",
@@ -2784,7 +2788,7 @@
       tb.appendChild(h(
         "tr",
         null,
-        h("th", { scope: "row", text: b.lo.toFixed(2) + "\u2013" + b.hi.toFixed(2) }),
+        h("th", { scope: "row", text: `${b.lo.toFixed(2)}\u2013${b.hi.toFixed(2)}` }),
         h("td", { text: fmtInt(b.fn) }),
         h("td", { text: fmtInt(b.fp) }),
         h("td", { text: fmtInt(b.fn + b.fp) })
@@ -2818,12 +2822,12 @@
     const top = 30;
     const H = top + rowH * data.groups.length + 30;
     const maxErrors = Math.max(1, ...data.groups.map((g) => g.errors));
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-labelledby": "mech-title mech-desc" });
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-labelledby": "mech-title mech-desc" });
     svg.appendChild(s("title", { id: "mech-title" }, "\u8BED\u8A00\u673A\u5236\u5206\u7EC4\u7684\u9519\u8BEF\u6570\u4E0E\u9519\u8BEF\u7387"));
     svg.appendChild(s(
       "desc",
       { id: "mech-desc" },
-      data.groups.map((g) => g.name + " " + g.errors + "/" + g.n).join("\uFF1B") + "\u3002"
+      `${data.groups.map((g) => `${g.name} ${g.errors}/${g.n}`).join("\uFF1B")}\u3002`
     ));
     data.groups.forEach((g, i) => {
       const y = top + i * rowH;
@@ -2832,7 +2836,7 @@
       group.appendChild(s(
         "title",
         null,
-        g.name + "\uFF1A\u6837\u672C " + g.n + " \u6761\uFF0C\u9519\u8BEF " + g.errors + " \u6761\uFF0C\u9519\u8BEF\u7387 " + rateText + "\u3002\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002"
+        `${g.name}\uFF1A\u6837\u672C ${g.n} \u6761\uFF0C\u9519\u8BEF ${g.errors} \u6761\uFF0C\u9519\u8BEF\u7387 ${rateText}\u3002\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002`
       ));
       group.appendChild(s("text", { class: "svg-label", x: labelX, y: y + 24, "text-anchor": "end" }, g.name));
       group.appendChild(s("rect", { class: "svg-bar--track", x: barX0, y: y + 10, width: barX1 - barX0, height: 18, rx: 3 }));
@@ -2849,19 +2853,19 @@
       group.appendChild(s(
         "text",
         { class: "svg-num", x: numX, y: y + 24, "text-anchor": "end" },
-        g.n ? g.errors + " / " + g.n + " \xB7 " + rateText : "\u65E0\u6837\u672C"
+        g.n ? `${g.errors} / ${g.n} \xB7 ${rateText}` : "\u65E0\u6837\u672C"
       ));
       const key = g.key;
       makeHit(group, {
-        key: "mech:" + key,
+        key: `mech:${key}`,
         source: "\u8BED\u8A00\u673A\u5236\u5206\u7EC4",
-        label: g.name + "\uFF08" + g.errors + " / " + g.n + " \u6761\u9519\u8BEF\uFF09",
+        label: `${g.name}\uFF08${g.errors} / ${g.n} \u6761\u9519\u8BEF\uFF09`,
         filters: { sort: "error_first" },
         test: (row) => mechanismOf(row) === key
-      }, g.name + "\uFF1A\u6837\u672C " + g.n + " \u6761\uFF0C\u9519\u8BEF " + g.errors + " \u6761\uFF0C\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009");
+      }, `${g.name}\uFF1A\u6837\u672C ${g.n} \u6761\uFF0C\u9519\u8BEF ${g.errors} \u6761\uFF0C\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009`);
       svg.appendChild(group);
     });
-    svg.appendChild(s("text", { class: "svg-axis", x: barX0, y: H - 12 }, "\u6A2A\u6761\u957F\u5EA6 = \u9519\u8BEF\u6761\u6570\uFF08\u6700\u591A " + fmtInt(maxErrors) + " \u6761\uFF09\uFF1B\u53F3\u4FA7\u4E3A \u9519\u8BEF\u6570 / \u6837\u672C\u6570 \xB7 \u9519\u8BEF\u7387"));
+    svg.appendChild(s("text", { class: "svg-axis", x: barX0, y: H - 12 }, `\u6A2A\u6761\u957F\u5EA6 = \u9519\u8BEF\u6761\u6570\uFF08\u6700\u591A ${fmtInt(maxErrors)} \u6761\uFF09\uFF1B\u53F3\u4FA7\u4E3A \u9519\u8BEF\u6570 / \u6837\u672C\u6570 \xB7 \u9519\u8BEF\u7387`));
     container.appendChild(svg);
     capEl.textContent = "\u6309\u8BED\u8A00\u673A\u5236\u5206\u7EC4\u7EDF\u8BA1\u9884\u6D4B\u660E\u7EC6\uFF1A\u6A2A\u6761\u4E3A\u9519\u8BEF\u6761\u6570\uFF0C\u53F3\u4FA7\u4E3A\u9519\u8BEF\u6570 / \u6837\u672C\u6570\u4E0E\u9519\u8BEF\u7387\u3002\u5206\u7EC4\u6807\u8BB0\u6765\u81EA\u540E\u7AEF\u89C4\u5219\u5019\u9009\uFF08slice / negation / contrast\uFF09\uFF0C\u4EC5\u7528\u4E8E\u5B9A\u4F4D\u590D\u67E5\u5BF9\u8C61\u3002\u70B9\u51FB\u4EFB\u4E00\u5206\u7EC4\u53EF\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002";
     const table = h("table", { class: "minitable" });
@@ -2914,12 +2918,12 @@
     const sy = (v) => yBot - v / yMax * (yBot - yTop);
     const band = (x1 - x0) / data.bins.length;
     const barW = Math.min(46, band - 22);
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-labelledby": "len-title len-desc" });
-    svg.appendChild(s("title", { id: "len-title" }, "\u8BC4\u8BBA\u957F\u5EA6\u5206\u7BB1\u7684\u9519\u8BEF\u7387"));
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-labelledby": "len-title len-desc" });
+    svg.appendChild(s("title", { id: "len-title" }, "\u8BC4\u8BBA\u957F\u5EA6\u4E0E\u9519\u8BEF\u7387"));
     svg.appendChild(s(
       "desc",
       { id: "len-desc" },
-      data.bins.map((b) => b.label + " \u5B57\u7B26\uFF1A" + (b.rate === null ? "\u65E0\u6837\u672C" : fmtPct(b.rate, 1))).join("\uFF1B") + "\u3002"
+      `${data.bins.map((b) => `${b.label} \u5B57\u7B26\uFF1A${b.rate === null ? "\u65E0\u6837\u672C" : fmtPct(b.rate, 1)}`).join("\uFF1B")}\u3002`
     ));
     for (let i = 0; i <= 4; i++) {
       const v = yMax / 4 * i;
@@ -2933,7 +2937,7 @@
         x: x1 - 4,
         y: sy(data.overall) - 6,
         "text-anchor": "end"
-      }, "\u6574\u4F53\u9519\u8BEF\u7387 " + fmtPct(data.overall, 2)));
+      }, `\u6574\u4F53\u9519\u8BEF\u7387 ${fmtPct(data.overall, 2)}`));
     }
     data.bins.forEach((b, i) => {
       const cx = x0 + band * i + band / 2;
@@ -2942,7 +2946,7 @@
       group.appendChild(s(
         "title",
         null,
-        "\u8BC4\u8BBA\u957F\u5EA6 " + b.label + " \u5B57\u7B26\uFF1A\u6837\u672C " + b.n + " \u6761\uFF0C\u9519\u8BEF " + b.errors + " \u6761\uFF0C\u9519\u8BEF\u7387 " + rateText + "\u3002\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002"
+        `\u8BC4\u8BBA\u957F\u5EA6 ${b.label} \u5B57\u7B26\uFF1A\u6837\u672C ${b.n} \u6761\uFF0C\u9519\u8BEF ${b.errors} \u6761\uFF0C\u9519\u8BEF\u7387 ${rateText}\u3002\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u3002`
       ));
       if (b.rate !== null) {
         const y = sy(b.rate);
@@ -2959,16 +2963,16 @@
         group.appendChild(s("text", { class: "svg-axis", x: cx, y: yBot - 6, "text-anchor": "middle" }, "\u65E0\u6837\u672C"));
       }
       group.appendChild(s("text", { class: "svg-axis", x: cx, y: yBot + 18, "text-anchor": "middle" }, b.label));
-      group.appendChild(s("text", { class: "svg-axis", x: cx, y: yBot + 34, "text-anchor": "middle" }, "n=" + fmtInt(b.n)));
+      group.appendChild(s("text", { class: "svg-axis", x: cx, y: yBot + 34, "text-anchor": "middle" }, `n=${fmtInt(b.n)}`));
       const lo = b.lo;
       const hi = b.hi;
       makeHit(group, {
         key: b.key,
-        source: "\u8BC4\u8BBA\u957F\u5EA6\u5206\u7BB1",
-        label: b.label + " \u5B57\u7B26\uFF08" + b.errors + " / " + b.n + " \u6761\u9519\u8BEF\uFF09",
+        source: "\u8BC4\u8BBA\u957F\u5EA6\u5206\u7EC4",
+        label: `${b.label} \u5B57\u7B26\uFF08${b.errors} / ${b.n} \u6761\u9519\u8BEF\uFF09`,
         filters: { sort: "error_first" },
         test: (row) => row.reviewLength !== null && row.reviewLength >= lo && (hi === null || row.reviewLength < hi)
-      }, "\u8BC4\u8BBA\u957F\u5EA6 " + b.label + " \u5B57\u7B26\uFF1A\u6837\u672C " + b.n + " \u6761\uFF0C\u9519\u8BEF " + b.errors + " \u6761\uFF0C\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009");
+      }, `\u8BC4\u8BBA\u957F\u5EA6 ${b.label} \u5B57\u7B26\uFF1A\u6837\u672C ${b.n} \u6761\uFF0C\u9519\u8BEF ${b.errors} \u6761\uFF0C\u70B9\u51FB\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009`);
       svg.appendChild(group);
     });
     svg.appendChild(s("line", { class: "svg-axis-line", x1: x0, x2: x1, y1: yBot, y2: yBot }));
@@ -2978,10 +2982,10 @@
       x: 16,
       y: (yTop + yBot) / 2,
       "text-anchor": "middle",
-      transform: "rotate(-90 16 " + (yTop + yBot) / 2 + ")"
+      transform: `rotate(-90 16 ${(yTop + yBot) / 2})`
     }, "\u9519\u8BEF\u7387"));
     container.appendChild(svg);
-    capEl.textContent = "\u6309\u8BC4\u8BBA\u957F\u5EA6\uFF08\u5B57\u7B26\u6570\uFF0C\u540E\u7AEF review_length\uFF0C\u7F3A\u5931\u65F6\u6309\u8BC4\u8BBA\u6587\u672C\u957F\u5EA6\u8BA1\u7B97\uFF09\u5206\u7BB1\u7EDF\u8BA1\u9519\u8BEF\u7387\uFF1B\u865A\u7EBF\u4E3A\u540C\u4E00\u6279\u6837\u672C\u7684\u6574\u4F53\u9519\u8BEF\u7387" + (data.overall === null ? "" : "\uFF08" + fmtPct(data.overall, 2) + "\uFF09") + "\u3002\u70B9\u51FB\u4EFB\u4E00\u5206\u7BB1\u53EF\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u8BE5\u957F\u5EA6\u533A\u95F4\u7684\u6837\u672C\u3002";
+    capEl.textContent = "\u6309\u8BC4\u8BBA\u957F\u5EA6\uFF08\u5B57\u7B26\u6570\uFF0C\u540E\u7AEF review_length\uFF0C\u7F3A\u5931\u65F6\u6309\u8BC4\u8BBA\u6587\u672C\u957F\u5EA6\u8BA1\u7B97\uFF09\u5206\u7EC4\u7EDF\u8BA1\u9519\u8BEF\u7387\uFF1B\u865A\u7EBF\u662F\u540C\u4E00\u6279\u6837\u672C\u7684\u6574\u4F53\u9519\u8BEF\u7387" + (data.overall === null ? "" : `\uFF08${fmtPct(data.overall, 2)}\uFF09`) + "\u3002\u70B9\u51FB\u4EFB\u4E00\u5206\u7EC4\u53EF\u5728\u9884\u6D4B\u660E\u7EC6\u4E2D\u7B5B\u9009\u8BE5\u957F\u5EA6\u533A\u95F4\u7684\u6837\u672C\u3002";
     const table = h("table", { class: "minitable" });
     table.appendChild(h("thead", null, h(
       "tr",
@@ -3021,16 +3025,20 @@
         c.textContent = "";
         setChartMeta(targets[i], c, false);
       });
-      tables.forEach((t) => clear(t));
-      targets.forEach((box) => renderState(box, {
-        kind: "error",
-        compact: true,
-        title: "\u9884\u6D4B\u660E\u7EC6\u52A0\u8F7D\u5931\u8D25",
-        message: p.error ? p.error.message : "",
-        retry: () => {
-          void loadPredictions().then(renderErrorCharts);
-        }
-      }));
+      tables.forEach((t) => {
+        clear(t);
+      });
+      targets.forEach((box) => {
+        renderState(box, {
+          kind: "error",
+          compact: true,
+          title: "\u9884\u6D4B\u660E\u7EC6\u52A0\u8F7D\u5931\u8D25",
+          message: p.error ? p.error.message : "",
+          retry: () => {
+            void loadPredictions().then(renderErrorCharts);
+          }
+        });
+      });
       refreshExportButtons();
       return;
     }
@@ -3039,7 +3047,9 @@
         setChartMeta(box, caps[i], false);
         renderState(box, { kind: "loading" });
       });
-      tables.forEach((t) => clear(t));
+      tables.forEach((t) => {
+        clear(t);
+      });
       refreshExportButtons();
       return;
     }
@@ -3048,13 +3058,17 @@
         c.textContent = "";
         setChartMeta(targets[i], c, false);
       });
-      tables.forEach((t) => clear(t));
-      targets.forEach((box) => renderState(box, {
-        kind: "empty",
-        compact: true,
-        title: "\u6CA1\u6709\u9884\u6D4B\u660E\u7EC6",
-        message: "\u540E\u7AEF\u8FD4\u56DE\u4E86\u7A7A\u5217\u8868\uFF0C\u65E0\u6CD5\u7EDF\u8BA1\u9519\u8BEF\u5206\u5E03\u3002"
-      }));
+      tables.forEach((t) => {
+        clear(t);
+      });
+      targets.forEach((box) => {
+        renderState(box, {
+          kind: "empty",
+          compact: true,
+          title: "\u6CA1\u6709\u9884\u6D4B\u660E\u7EC6",
+          message: "\u540E\u7AEF\u8FD4\u56DE\u4E86\u7A7A\u5217\u8868\uFF0C\u65E0\u6CD5\u7EDF\u8BA1\u9519\u8BEF\u5206\u5E03\u3002"
+        });
+      });
       refreshExportButtons();
       return;
     }
@@ -3133,14 +3147,18 @@
         c.textContent = "";
         setChartMeta(targets[i], c, false);
       });
-      tables.forEach((t) => clear(t));
-      targets.forEach((box) => renderState(box, {
-        kind: "error",
-        compact: true,
-        title: "\u5206\u6790\u6570\u636E\u52A0\u8F7D\u5931\u8D25",
-        message: state.analysisError ? state.analysisError.message : "",
-        retry: loadAnalysis
-      }));
+      tables.forEach((t) => {
+        clear(t);
+      });
+      targets.forEach((box) => {
+        renderState(box, {
+          kind: "error",
+          compact: true,
+          title: "\u5206\u6790\u6570\u636E\u52A0\u8F7D\u5931\u8D25",
+          message: state.analysisError ? state.analysisError.message : "",
+          retry: loadAnalysis
+        });
+      });
       renderState($("#slices-body"), {
         kind: "error",
         compact: true,
@@ -3200,8 +3218,8 @@
         renderState(stateBox, {
           kind: "empty",
           title: "\u6CA1\u6709\u57DF\u5916\u8BCA\u65AD\u6570\u636E",
-          message: (ext.note ? ext.note + " " : "") + "\u540E\u7AEF\u62A5\u544A external_diagnostic.exists=false\uFF0Ctransfer_summary \u4E0D\u5B58\u5728\u3002",
-          detail: ext.source ? "\u6765\u6E90\u8DEF\u5F84\uFF1A" + ext.source : "",
+          message: `${ext.note ? `${ext.note} ` : ""}\u540E\u7AEF\u62A5\u544A external_diagnostic.exists=false\uFF0Ctransfer_summary \u4E0D\u5B58\u5728\u3002`,
+          detail: ext.source ? `\u6765\u6E90\u8DEF\u5F84\uFF1A${ext.source}` : "",
           retry: loadAnalysis
         });
         return;
@@ -3213,7 +3231,7 @@
           kind: "empty",
           title: "\u57DF\u5916\u8BCA\u65AD\u6CA1\u6709\u53EF\u5C55\u793A\u7684\u6570\u636E",
           message: ext.exists === true ? "\u540E\u7AEF\u62A5\u544A external_diagnostic.exists=true\uFF0C\u4F46 summary \u7F3A\u5931\u6216\u4E0D\u662F\u5BF9\u8C61\u3002" : "external_diagnostic \u672A\u63D0\u4F9B\u53EF\u8BC6\u522B\u7684 summary \u5BF9\u8C61\u3002",
-          detail: ext.source ? "\u6765\u6E90\u8DEF\u5F84\uFF1A" + ext.source : "",
+          detail: ext.source ? `\u6765\u6E90\u8DEF\u5F84\uFF1A${ext.source}` : "",
           retry: loadAnalysis
         });
         return;
@@ -3234,7 +3252,7 @@
     if (ext && (ext.note || ext.source)) {
       const meta = h("div", { style: "margin-bottom: var(--sp-4)" });
       if (ext.note) meta.appendChild(h("p", { class: "card__hint", text: ext.note }));
-      if (ext.source) meta.appendChild(h("p", { class: "card__hint mono", text: "\u6765\u6E90\uFF1A" + ext.source }));
+      if (ext.source) meta.appendChild(h("p", { class: "card__hint mono", text: `\u6765\u6E90\uFF1A${ext.source}` }));
       stateBox.appendChild(meta);
     }
     clear(body);
@@ -3271,7 +3289,9 @@
       }
       if (entry.notes.length) {
         const ul = h("ul", { class: "ood-card__notes" });
-        entry.notes.forEach((n) => ul.appendChild(h("li", { text: n })));
+        entry.notes.forEach((n) => {
+          ul.appendChild(h("li", { text: n }));
+        });
         card.appendChild(ul);
       }
       if (entry.reference) {
@@ -3280,9 +3300,9 @@
         const rn = num(pick(ref, "n_samples", "num_samples", "n"));
         const racc = num(pick(ref, "accuracy", "acc"));
         const rf1 = num(pick(ref, "macro_f1", "macroF1"));
-        if (rn !== null) parts.push(fmtInt(rn) + " \u6761");
-        if (racc !== null) parts.push("Accuracy " + fmt4(racc));
-        if (rf1 !== null) parts.push("Macro-F1 " + fmt4(rf1));
+        if (rn !== null) parts.push(`${fmtInt(rn)} \u6761`);
+        if (racc !== null) parts.push(`Accuracy ${fmt4(racc)}`);
+        if (rf1 !== null) parts.push(`Macro-F1 ${fmt4(rf1)}`);
         card.appendChild(h(
           "p",
           { class: "ood-reference" },
@@ -3317,7 +3337,7 @@
         wrap.appendChild(table);
         card.appendChild(wrap);
         if (entry.rows.length > 12) {
-          card.appendChild(h("p", { class: "card__hint", text: "\u4EC5\u5C55\u793A\u524D 12 \u6761\uFF0C\u5171 " + fmtInt(entry.rows.length) + " \u6761\u3002" }));
+          card.appendChild(h("p", { class: "card__hint", text: `\u4EC5\u5C55\u793A\u524D 12 \u6761\uFF0C\u5171 ${fmtInt(entry.rows.length)} \u6761\u3002` }));
         }
       }
       body.appendChild(card);
@@ -3393,7 +3413,7 @@
       const frozen = toBool(pick(p.model, "encoder_frozen", "frozen", "is_frozen"));
       if (frozen !== null) {
         dl.appendChild(h("dt", { text: "\u7F16\u7801\u5668\u51BB\u7ED3" }));
-        dl.appendChild(h("dd", null, h("span", { class: "chip " + (frozen ? "chip--ok" : "chip--warn"), text: frozen ? "\u662F" : "\u5426" })));
+        dl.appendChild(h("dd", null, h("span", { class: `chip ${frozen ? "chip--ok" : "chip--warn"}`, text: frozen ? "\u662F" : "\u5426" })));
       }
       const frozenParams = num(pick(p.model, "frozen_params", "frozen_parameters"));
       const trainable = num(pick(p.model, "trainable_params", "trainable_parameters"));
@@ -3486,7 +3506,7 @@
           const value = toBool(checks[key]);
           dl2.appendChild(h("dt", { text: key }));
           dl2.appendChild(h("dd", null, h("span", {
-            class: "chip " + (value === true ? "chip--ok" : value === false ? "chip--err" : "chip--muted"),
+            class: `chip ${value === true ? "chip--ok" : value === false ? "chip--err" : "chip--muted"}`,
             text: value === true ? "\u901A\u8FC7" : value === false ? "\u672A\u901A\u8FC7" : String(checks[key])
           })));
         }
@@ -3543,7 +3563,9 @@
       decisionCard.appendChild(h("p", { class: "card__hint", text: "\u540E\u7AEF\u672A\u63D0\u4F9B\u5B9E\u9A8C\u51B3\u7B56\u8BB0\u5F55\uFF08decisions \u5B57\u6BB5\uFF09\u3002" }));
     }
     cards.push(decisionCard);
-    cards.forEach((card) => body.appendChild(card));
+    cards.forEach((card) => {
+      body.appendChild(card);
+    });
     rawBox.hidden = false;
     const rawBody = $("#prov-raw-body");
     clear(rawBody);
@@ -3580,7 +3602,7 @@
     const dataRows = rows.slice(1);
     const issues = [];
     if (idIdx < 0 || reviewIdx < 0) {
-      issues.push({ level: "fatal", text: "\u8868\u5934\u5FC5\u987B\u5305\u542B id \u4E0E review \u4E24\u5217\uFF1B\u5F53\u524D\u8868\u5934\uFF1A" + (header.join(" , ") || "\uFF08\u7A7A\uFF09") });
+      issues.push({ level: "fatal", text: `\u8868\u5934\u5FC5\u987B\u5305\u542B id \u4E0E review \u4E24\u5217\uFF1B\u5F53\u524D\u8868\u5934\uFF1A${header.join(" , ") || "\uFF08\u7A7A\uFF09"}` });
     }
     if (!dataRows.length) issues.push({ level: "fatal", text: "\u6CA1\u6709\u6570\u636E\u884C\u3002" });
     if (idIdx >= 0 && reviewIdx >= 0) {
@@ -3593,11 +3615,11 @@
         else seen.add(id);
         if (!(r[reviewIdx] || "").trim()) emptyReviews += 1;
       });
-      if (dup) issues.push({ level: "warn", text: "\u68C0\u6D4B\u5230 " + dup + " \u4E2A\u91CD\u590D id\uFF0C\u670D\u52A1\u7AEF\u4F1A\u6309\u683C\u5F0F\u9519\u8BEF\u5904\u7406\u3002" });
-      if (emptyReviews) issues.push({ level: "warn", text: "\u6709 " + emptyReviews + " \u6761\u8BC4\u8BBA\u4E3A\u7A7A\uFF0C\u5C06\u6309\u7A7A\u8BC4\u8BBA\u56DE\u9000\u5904\u7406\u3002" });
+      if (dup) issues.push({ level: "warn", text: `\u68C0\u6D4B\u5230 ${dup} \u4E2A\u91CD\u590D id\uFF0C\u670D\u52A1\u7AEF\u4F1A\u6309\u683C\u5F0F\u9519\u8BEF\u5904\u7406\u3002` });
+      if (emptyReviews) issues.push({ level: "warn", text: `\u6709 ${emptyReviews} \u6761\u8BC4\u8BBA\u4E3A\u7A7A\uFF0C\u5C06\u6309\u7A7A\u8BC4\u8BBA\u56DE\u9000\u5904\u7406\u3002` });
     }
     if (text.indexOf("\uFFFD") >= 0) issues.push({ level: "warn", text: "\u6587\u4EF6\u4F3C\u4E4E\u4E0D\u662F UTF-8 \u7F16\u7801\uFF0C\u53EF\u80FD\u5BFC\u81F4\u89E3\u6790\u5931\u8D25\u3002" });
-    if (!issues.length) issues.push({ level: "ok", text: dataRows.length + " \u6761\u8BB0\u5F55\uFF0C\u5217\u540D\u4E0E\u683C\u5F0F\u7B26\u5408\u8981\u6C42\u3002" });
+    if (!issues.length) issues.push({ level: "ok", text: `${dataRows.length} \u6761\u8BB0\u5F55\uFF0C\u5217\u540D\u4E0E\u683C\u5F0F\u7B26\u5408\u8981\u6C42\u3002` });
     return { header, n: dataRows.length, issues, fatal: issues.some((i) => i.level === "fatal") };
   }
   var LEVEL_TEXT = { fatal: "\u9519\u8BEF", warn: "\u6CE8\u610F", ok: "\u901A\u8FC7" };
@@ -3605,9 +3627,9 @@
   function issueList(issues) {
     const ul = h("ul", { class: "filecard__issues" });
     issues.forEach((issue) => {
-      const li = h("li", { class: "is-" + issue.level });
+      const li = h("li", { class: `is-${issue.level}` });
       li.appendChild(h("span", {
-        class: "chip " + (LEVEL_CHIP[issue.level] || "chip--muted"),
+        class: `chip ${LEVEL_CHIP[issue.level] || "chip--muted"}`,
         text: LEVEL_TEXT[issue.level] || "\u63D0\u793A"
       }));
       li.appendChild(h("span", { text: issue.text }));
@@ -3628,10 +3650,10 @@
     const dl = h("dl", { class: "kv kv--compact", style: "margin-top:.5rem" });
     appendKv(dl, "\u5927\u5C0F", fmtBytes(f.size), "is-num");
     appendKv(dl, "\u8BB0\u5F55\u6570", f.info ? fmtInt(f.info.n) : "\u2014", "is-num");
-    appendKv(dl, "\u8868\u5934", f.info && f.info.header.length ? f.info.header.join(" , ") : "\u2014", "is-mono");
+    appendKv(dl, "\u8868\u5934", f.info?.header.length ? f.info.header.join(" , ") : "\u2014", "is-mono");
     appendKv(dl, "SHA-256\uFF08\u6D4F\u89C8\u5668\u8BA1\u7B97\uFF09", f.sha256 || "\u5F53\u524D\u73AF\u5883\u4E0D\u652F\u6301\u8BA1\u7B97", "is-mono");
     card.appendChild(dl);
-    if (f.info && f.info.issues.length) card.appendChild(issueList(f.info.issues));
+    if (f.info?.issues.length) card.appendChild(issueList(f.info.issues));
   }
   function updateRunControls() {
     const r = state.run;
@@ -3639,7 +3661,7 @@
     const startBtn = $("#run-start");
     const formal = r.mode === "formal";
     startBtn.textContent = r.phase === "submitting" ? "\u63D0\u4EA4\u4E2D\u2026" : r.active ? "\u8FD0\u884C\u4E2D\u2026" : formal ? "\u7533\u8BF7\u6B63\u5F0F\u8FD0\u884C" : "\u5F00\u59CB\u6F14\u7EC3\u8FD0\u884C";
-    const canStart = !r.active && !!f && !!f.text && !(f.info && f.info.fatal);
+    const canStart = !r.active && !!f && !!f.text && !f.info?.fatal;
     startBtn.disabled = !canStart;
     $("#file-input").disabled = r.active;
     $("#pick-file").disabled = r.active;
@@ -3656,7 +3678,7 @@
     const hint = $("#run-hint");
     if (r.active) hint.textContent = "\u4EFB\u52A1\u8FDB\u884C\u4E2D\uFF0C\u5B8C\u6210\u540E\u53EF\u518D\u6B21\u53D1\u8D77\u65B0\u7684\u8FD0\u884C\u3002";
     else if (!f) hint.textContent = "\u5148\u9009\u62E9\u8F93\u5165\u6587\u4EF6\uFF0C\u518D\u542F\u52A8\u8FD0\u884C\u3002";
-    else if (f.info && f.info.fatal) hint.textContent = "\u8F93\u5165\u6587\u4EF6\u672A\u901A\u8FC7\u683C\u5F0F\u68C0\u67E5\uFF0C\u65E0\u6CD5\u63D0\u4EA4\u3002";
+    else if (f.info?.fatal) hint.textContent = "\u8F93\u5165\u6587\u4EF6\u672A\u901A\u8FC7\u683C\u5F0F\u68C0\u67E5\uFF0C\u65E0\u6CD5\u63D0\u4EA4\u3002";
     else hint.textContent = formal ? "\u6B63\u5F0F\u8FD0\u884C\u4F1A\u5728\u63D0\u4EA4\u524D\u518D\u6B21\u786E\u8BA4\u3002" : "\u6F14\u7EC3\u8FD0\u884C\u4E0D\u4F1A\u5F71\u54CD\u6B63\u5F0F\u4EA7\u7269\u3002";
   }
   function renderRunStatus() {
@@ -3664,12 +3686,12 @@
     clear(box);
     const r = state.run;
     const pillClass = r.phase === "success" ? "pill--ok" : r.phase === "failed" || r.phase === "cancelled" ? "pill--err" : r.phase === "running" || r.phase === "queued" || r.phase === "submitting" ? "pill--run" : "pill--idle";
-    box.appendChild(h("span", { class: "pill " + pillClass, text: STATUS_TEXT[r.phase] || STATUS_TEXT.unknown }));
+    box.appendChild(h("span", { class: `pill ${pillClass}`, text: STATUS_TEXT[r.phase] || STATUS_TEXT.unknown }));
     if (r.phase === "idle" && !r.runId) {
       box.appendChild(h("p", { class: "runstatus__msg", text: "\u6682\u65E0\u8FD0\u884C\u3002\u9009\u62E9\u8F93\u5165\u5E76\u542F\u52A8\u540E\uFF0C\u8FD9\u91CC\u663E\u793A\u4EFB\u52A1\u72B6\u6001\u3001\u5B9E\u6D4B\u8BA1\u65F6\u4E0E\u4EA7\u7269\u4E0B\u8F7D\u3002" }));
     }
     if (r.runId) {
-      box.appendChild(h("p", { class: "runstatus__msg mono", text: "run_id\uFF1A" + r.runId }));
+      box.appendChild(h("p", { class: "runstatus__msg mono", text: `run_id\uFF1A${r.runId}` }));
     }
     if (r.message) box.appendChild(h("p", { class: "runstatus__msg", text: r.message }));
     if (r.active) {
@@ -3682,7 +3704,7 @@
   }
   function elapsedText() {
     if (!state.run.startedAt) return "";
-    return "\u6D4F\u89C8\u5668\u5DF2\u7B49\u5F85 " + fmtDuration(Date.now() - state.run.startedAt) + "\uFF08\u4EC5\u72B6\u6001\u5C55\u793A\uFF0C\u4E0D\u662F\u6A21\u578B\u8017\u65F6\uFF09";
+    return `\u6D4F\u89C8\u5668\u5DF2\u7B49\u5F85 ${fmtDuration(Date.now() - state.run.startedAt)}\uFF08\u4EC5\u72B6\u6001\u5C55\u793A\uFF0C\u4E0D\u662F\u6A21\u578B\u8017\u65F6\uFF09`;
   }
   function startElapsed() {
     stopElapsed();
@@ -3698,7 +3720,7 @@
     }
   }
   function downloadUrl(runId, kind) {
-    return API.runs + "/" + encodeURIComponent(runId) + "/download?kind=" + encodeURIComponent(kind);
+    return `${API.runs}/${encodeURIComponent(runId)}/download?kind=${encodeURIComponent(kind)}`;
   }
   function normalizeStatus(detail) {
     const rawValue = pick(detail, "status", "state", "phase", "run_status");
@@ -3841,9 +3863,9 @@
     appendKv(tdl, "\u8FD0\u884C\u5899\u949F\u8017\u65F6", timing.wallSec === null ? null : fmtSec(timing.wallSec), "is-num");
     appendKv(tdl, "\u683C\u5F0F\u6821\u9A8C\u8017\u65F6", timing.validationSec === null ? null : fmtSec(timing.validationSec), "is-num");
     appendKv(tdl, "\u7EAF\u63A8\u7406\u8017\u65F6", timing.inferenceSec === null ? null : fmtSec(timing.inferenceSec), "is-num");
-    appendKv(tdl, "\u5E73\u5747\u5355\u6761", timing.avgMs === null ? null : fmtMs(timing.avgMs) + " ms", "is-num");
-    appendKv(tdl, "\u4E2D\u4F4D\u5355\u6761", timing.medianMs === null ? null : fmtMs(timing.medianMs) + " ms", "is-num");
-    appendKv(tdl, "P95 \u5355\u6761", timing.p95Ms === null ? null : fmtMs(timing.p95Ms) + " ms", "is-num");
+    appendKv(tdl, "\u5E73\u5747\u5355\u6761", timing.avgMs === null ? null : `${fmtMs(timing.avgMs)} ms`, "is-num");
+    appendKv(tdl, "\u4E2D\u4F4D\u5355\u6761", timing.medianMs === null ? null : `${fmtMs(timing.medianMs)} ms`, "is-num");
+    appendKv(tdl, "P95 \u5355\u6761", timing.p95Ms === null ? null : `${fmtMs(timing.p95Ms)} ms`, "is-num");
     appendKv(tdl, "\u6A21\u578B\u52A0\u8F7D\u8017\u65F6", timing.modelLoadSec === null ? null : fmtSec(timing.modelLoadSec), "is-num");
     appendKv(tdl, "\u670D\u52A1\u542F\u52A8\u8017\u65F6", timing.serviceStartSec === null ? null : fmtSec(timing.serviceStartSec), "is-num");
     if (timing.modelReused === null) {
@@ -3851,7 +3873,7 @@
     } else {
       tdl.appendChild(h("dt", { text: "\u6A21\u578B\u590D\u7528" }));
       tdl.appendChild(h("dd", null, h("span", {
-        class: "chip " + (timing.modelReused ? "chip--ok" : "chip--muted"),
+        class: `chip ${timing.modelReused ? "chip--ok" : "chip--muted"}`,
         text: timing.modelReused ? "\u662F\uFF08\u5E38\u9A7B\u670D\u52A1\u5DF2\u52A0\u8F7D\u6A21\u578B\uFF09" : "\u5426\uFF08\u672C\u6B21\u8FD0\u884C\u91CD\u65B0\u52A0\u8F7D\uFF09"
       })));
     }
@@ -3882,16 +3904,16 @@
       csvBlock.appendChild(h("p", { class: "resultblock__title", text: "\u7531\u4EA7\u7269 CSV \u8BA1\u7B97\uFF08latency_ms \u5B9E\u6D4B\u5217\uFF09" }));
       const cdl = h("dl", { class: "kv kv--compact" });
       appendKv(cdl, "\u884C\u6570", fmtInt(st.n), "is-num");
-      appendKv(cdl, "\u6B63\u5411 / \u8D1F\u5411", st.pos + " / " + st.neg, "is-num");
-      appendKv(cdl, "\u7F6E\u4FE1\u5EA6\u8303\u56F4", st.confMin === null ? null : fmt4(st.confMin) + " \u2013 " + fmt4(st.confMax), "is-num");
+      appendKv(cdl, "\u6B63\u5411 / \u8D1F\u5411", `${st.pos} / ${st.neg}`, "is-num");
+      appendKv(cdl, "\u7F6E\u4FE1\u5EA6\u8303\u56F4", st.confMin === null ? null : `${fmt4(st.confMin)} \u2013 ${fmt4(st.confMax)}`, "is-num");
       appendKv(cdl, "\u7F6E\u4FE1\u5EA6\u5747\u503C", st.confMean === null ? null : fmt4(st.confMean), "is-num");
-      appendKv(cdl, "\u5355\u6761\u5747\u503C", st.latMean === null ? null : fmtMs(st.latMean) + " ms", "is-num");
-      appendKv(cdl, "\u5355\u6761\u4E2D\u4F4D", st.latMedian === null ? null : fmtMs(st.latMedian) + " ms", "is-num");
-      appendKv(cdl, "\u5355\u6761 P95\uFF08\u6700\u8FD1\u79E9\uFF09", st.latP95 === null ? null : fmtMs(st.latP95) + " ms", "is-num");
+      appendKv(cdl, "\u5355\u6761\u5747\u503C", st.latMean === null ? null : `${fmtMs(st.latMean)} ms`, "is-num");
+      appendKv(cdl, "\u5355\u6761\u4E2D\u4F4D", st.latMedian === null ? null : `${fmtMs(st.latMedian)} ms`, "is-num");
+      appendKv(cdl, "\u5355\u6761 P95\uFF08\u6700\u8FD1\u79E9\uFF09", st.latP95 === null ? null : `${fmtMs(st.latP95)} ms`, "is-num");
       csvBlock.appendChild(cdl);
       box.appendChild(csvBlock);
     } else if (r.csvError) {
-      box.appendChild(h("p", { class: "hint", text: "\u672A\u80FD\u8BFB\u53D6\u4EA7\u7269 CSV \u8FDB\u884C\u7EDF\u8BA1\uFF1A" + r.csvError }));
+      box.appendChild(h("p", { class: "hint", text: `\u672A\u80FD\u8BFB\u53D6\u4EA7\u7269 CSV \u8FDB\u884C\u7EDF\u8BA1\uFF1A${r.csvError}` }));
     }
     const dlBlock = h("div", { class: "resultblock" });
     dlBlock.appendChild(h("p", { class: "resultblock__title", text: "\u4E0B\u8F7D\u4EA7\u7269" }));
@@ -3905,9 +3927,9 @@
     }
     dlBlock.appendChild(links);
     box.appendChild(dlBlock);
-    if (r.csvStats && r.csvStats.preview.length) {
+    if (r.csvStats?.preview.length) {
       const details = h("details", { class: "datatable" });
-      details.appendChild(h("summary", { text: "\u67E5\u770B\u524D " + r.csvStats.preview.length + " \u884C" }));
+      details.appendChild(h("summary", { text: `\u67E5\u770B\u524D ${r.csvStats.preview.length} \u884C` }));
       const wrap = h("div", { class: "preview" });
       const table = h("table");
       table.appendChild(h("thead", null, h(
@@ -4020,7 +4042,7 @@
     const r = state.run;
     if (r.active) return;
     const file = r.file;
-    if (!file || !file.text || file.info && file.info.fatal) return;
+    if (!file?.text || file.info?.fatal) return;
     if (r.mode === "formal") {
       const confirmed = await confirmFormal(file);
       if (!confirmed) return;
@@ -4059,7 +4081,7 @@
       const e = asError(err);
       r.active = false;
       r.phase = "failed";
-      r.message = e.status === 409 || e.status === 423 ? "\u63A8\u7406\u670D\u52A1\u5DF2\u6709\u4EFB\u52A1\u5728\u8FD0\u884C\uFF0C\u8BF7\u7B49\u5F85\u5176\u5B8C\u6210\u540E\u518D\u8BD5\u3002" : "\u63D0\u4EA4\u5931\u8D25\uFF1A" + e.message;
+      r.message = e.status === 409 || e.status === 423 ? "\u63A8\u7406\u670D\u52A1\u5DF2\u6709\u4EFB\u52A1\u5728\u8FD0\u884C\uFF0C\u8BF7\u7B49\u5F85\u5176\u5B8C\u6210\u540E\u518D\u8BD5\u3002" : `\u63D0\u4EA4\u5931\u8D25\uFF1A${e.message}`;
       r.errorLog = e.payload ? JSON.stringify(e.payload, null, 2) : "";
       setBusy(false);
       renderRunStatus();
@@ -4090,7 +4112,7 @@
     }
     let data;
     try {
-      data = await request(API.runs + "/" + encodeURIComponent(r.runId), { timeout: 15e3 });
+      data = await request(`${API.runs}/${encodeURIComponent(r.runId)}`, { timeout: 15e3 });
       r.pollErrors = 0;
     } catch (err) {
       const e = asError(err);
@@ -4100,7 +4122,7 @@
         clearPersistedRun();
         return;
       }
-      r.message = "\u67E5\u8BE2\u72B6\u6001\u5931\u8D25\uFF1A" + e.message + "\uFF08\u7EE7\u7EED\u91CD\u8BD5 " + (POLL_MAX_ERRORS - r.pollErrors) + " \u6B21\uFF09";
+      r.message = `\u67E5\u8BE2\u72B6\u6001\u5931\u8D25\uFF1A${e.message}\uFF08\u7EE7\u7EED\u91CD\u8BD5 ${POLL_MAX_ERRORS - r.pollErrors} \u6B21\uFF09`;
       renderRunStatus();
       if (r.pollErrors >= POLL_MAX_ERRORS) {
         finishRun("failed", "\u8FDE\u7EED\u591A\u6B21\u65E0\u6CD5\u67E5\u8BE2\u8FD0\u884C\u72B6\u6001\uFF0C\u5DF2\u505C\u6B62\u8F6E\u8BE2\u3002", "");
@@ -4114,8 +4136,8 @@
     r.detail = detail;
     const st = normalizeStatus(detail);
     r.phase = st.state === "unknown" ? "running" : st.state;
-    r.message = st.raw ? "\u540E\u7AEF\u72B6\u6001\uFF1A" + st.raw : "\u4EFB\u52A1\u5904\u7406\u4E2D\u3002";
-    if (st.state === "unknown") r.message = "\u540E\u7AEF\u8FD4\u56DE\u4E86\u672A\u8BC6\u522B\u7684\u72B6\u6001\u300C" + (st.raw || "\u7A7A") + "\u300D\uFF0C\u7EE7\u7EED\u8F6E\u8BE2\u3002";
+    r.message = st.raw ? `\u540E\u7AEF\u72B6\u6001\uFF1A${st.raw}` : "\u4EFB\u52A1\u5904\u7406\u4E2D\u3002";
+    if (st.state === "unknown") r.message = `\u540E\u7AEF\u8FD4\u56DE\u4E86\u672A\u8BC6\u522B\u7684\u72B6\u6001\u300C${st.raw || "\u7A7A"}\u300D\uFF0C\u7EE7\u7EED\u8F6E\u8BE2\u3002`;
     renderRunStatus();
     if (st.terminal) {
       if (st.state === "success") {
@@ -4150,7 +4172,7 @@
     const r = state.run;
     try {
       const res = await fetch(downloadUrl(runId, "csv"), { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const rows = parseCSV(text).filter((row) => row.some((c) => c.trim() !== ""));
       r.csvStats = statsFromCsv(rows);
@@ -4285,7 +4307,7 @@
     if (text.length <= max) return text;
     const head = Math.ceil((max - 1) / 2);
     const tail = max - 1 - head;
-    return text.slice(0, head) + "\u2026" + text.slice(text.length - tail);
+    return `${text.slice(0, head)}\u2026${text.slice(text.length - tail)}`;
   }
   function reuseText(it) {
     if (it.modelReused === null) return "";
@@ -4294,17 +4316,17 @@
   function legendText(it, index) {
     const name = middleTruncate(it.filename || it.runId || "\u8FD0\u884C", 28);
     const time = shortTime(it);
-    return "#" + (index + 1) + " \xB7 " + name + (time ? " \xB7 " + time : "") + reuseText(it);
+    return `#${index + 1} \xB7 ${name}${time ? ` \xB7 ${time}` : ""}${reuseText(it)}`;
   }
   function shortTime(it) {
     if (it.timeMs === null) return it.statusRaw || "";
     const d = new Date(it.timeMs);
     const p = (n) => String(n).padStart(2, "0");
-    return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
   function niceMaxHistory(v) {
     if (!(v > 0)) return 1;
-    const exp = Math.pow(10, Math.floor(Math.log10(v)));
+    const exp = 10 ** Math.floor(Math.log10(v));
     const f = v / exp;
     const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
     return nice * exp;
@@ -4348,12 +4370,12 @@
         fmt: (v) => v.toFixed(2)
       }
     ];
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-labelledby": "rh-title rh-desc" });
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-labelledby": "rh-title rh-desc" });
     svg.appendChild(s("title", { id: "rh-title" }, "\u6700\u8FD1\u6210\u529F\u8FD0\u884C\u7684\u8017\u65F6\u5BF9\u6BD4"));
     svg.appendChild(s(
       "desc",
       { id: "rh-desc" },
-      runs.map((it, i) => legendText(it, i) + "\uFF1A\u603B\u5899\u949F " + (it.wallSec === null ? "\u2014" : it.wallSec.toFixed(2) + " s") + "\uFF0C\u5355\u6761 " + (it.avgMs === null ? "\u2014" : it.avgMs.toFixed(2) + " ms")).join("\uFF1B") + "\u3002"
+      `${runs.map((it, i) => legendText(it, i) + "\uFF1A\u603B\u5899\u949F " + (it.wallSec === null ? "\u2014" : `${it.wallSec.toFixed(2)} s`) + "\uFF0C\u5355\u6761 " + (it.avgMs === null ? "\u2014" : `${it.avgMs.toFixed(2)} ms`)).join("\uFF1B")}\u3002`
     ));
     panels.forEach((panel) => {
       const values = runs.map(panel.value);
@@ -4379,7 +4401,7 @@
         group.appendChild(s(
           "title",
           null,
-          "#" + (i + 1) + " " + (it.filename || it.runId || "\u8FD0\u884C") + "\uFF1A" + panel.title + " " + (value === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : panel.fmt(value) + " " + panel.unit) + (it.modelReused === null ? "" : it.modelReused ? "\uFF08\u6A21\u578B\u590D\u7528\uFF09" : "\uFF08\u91CD\u65B0\u52A0\u8F7D\uFF09")
+          "#" + (i + 1) + " " + (it.filename || it.runId || "\u8FD0\u884C") + "\uFF1A" + panel.title + " " + (value === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : `${panel.fmt(value)} ${panel.unit}`) + (it.modelReused === null ? "" : it.modelReused ? "\uFF08\u6A21\u578B\u590D\u7528\uFF09" : "\uFF08\u91CD\u65B0\u52A0\u8F7D\uFF09")
         ));
         if (value !== null) {
           const y = sy(value);
@@ -4399,7 +4421,7 @@
         } else {
           group.appendChild(s("text", { class: "svg-axis", x: cx, y: yBot - 6, "text-anchor": "middle" }, "\u2014"));
         }
-        group.appendChild(s("text", { class: "svg-num", x: cx, y: axisLabelY, "text-anchor": "middle" }, "#" + (i + 1)));
+        group.appendChild(s("text", { class: "svg-num", x: cx, y: axisLabelY, "text-anchor": "middle" }, `#${i + 1}`));
         svg.appendChild(group);
       });
       svg.appendChild(s("line", { class: "svg-axis-line", x1: panel.x0, x2: panel.x1, y1: yBot, y2: yBot }));
@@ -4415,7 +4437,7 @@
   function statusPill(status, raw) {
     const cls = status === "success" ? "pill--ok" : status === "failed" || status === "cancelled" ? "pill--err" : status === "running" || status === "queued" ? "pill--run" : "pill--idle";
     const text = STATUS_TEXT[status] || STATUS_TEXT.unknown;
-    return h("span", { class: "pill " + cls, title: raw ? "\u540E\u7AEF\u72B6\u6001\uFF1A" + raw : "", text });
+    return h("span", { class: `pill ${cls}`, title: raw ? `\u540E\u7AEF\u72B6\u6001\uFF1A${raw}` : "", text });
   }
   function historyTable(items) {
     const wrap = h("div", { class: "tablewrap runhistory__tablewrap" });
@@ -4435,7 +4457,7 @@
     const tb = h("tbody");
     items.forEach((it) => {
       const modeText2 = it.mode === "sample" ? "\u6837\u4F8B\u6F14\u7EC3" : it.mode === "formal" ? "\u6B63\u5F0F\u8FD0\u884C" : it.mode || "\u2014";
-      const timeText = it.finishedAt ? fmtTimeText(it.finishedAt) : it.createdAt ? fmtTimeText(it.createdAt) + "\uFF08\u521B\u5EFA\uFF09" : "\u2014";
+      const timeText = it.finishedAt ? fmtTimeText(it.finishedAt) : it.createdAt ? `${fmtTimeText(it.createdAt)}\uFF08\u521B\u5EFA\uFF09` : "\u2014";
       tb.appendChild(h(
         "tr",
         null,
@@ -4445,8 +4467,8 @@
         h("td", { class: "is-text", text: timeText }),
         h("td", { text: it.wallSec === null ? "\u2014" : fmtSec(it.wallSec) }),
         h("td", { text: it.inferenceSec === null ? "\u2014" : fmtSec(it.inferenceSec) }),
-        h("td", { text: it.avgMs === null ? "\u2014" : (it.avgMsDerived ? "\u2248 " : "") + fmtMs(it.avgMs) + " ms" }),
-        h("td", { class: "is-text" }, it.modelReused === null ? h("span", { class: "muted", text: "\u2014" }) : h("span", { class: "chip " + (it.modelReused ? "chip--ok" : "chip--muted"), text: it.modelReused ? "\u590D\u7528" : "\u91CD\u65B0\u52A0\u8F7D" }))
+        h("td", { text: it.avgMs === null ? "\u2014" : `${(it.avgMsDerived ? "\u2248 " : "") + fmtMs(it.avgMs)} ms` }),
+        h("td", { class: "is-text" }, it.modelReused === null ? h("span", { class: "muted", text: "\u2014" }) : h("span", { class: `chip ${it.modelReused ? "chip--ok" : "chip--muted"}`, text: it.modelReused ? "\u590D\u7528" : "\u91CD\u65B0\u52A0\u8F7D" }))
       ));
     });
     table.appendChild(tb);
@@ -4512,7 +4534,7 @@
     } catch (err) {
       const e = asError(err);
       historyItems = [];
-      historyError = e.status === 404 || e.status === 405 ? "\u672C\u673A\u670D\u52A1\u5C1A\u672A\u63D0\u4F9B\u8FD0\u884C\u5386\u53F2\u5217\u8868\uFF08GET /api/runs \u8FD4\u56DE HTTP " + e.status + "\uFF09\u3002" : "\u8BFB\u53D6\u8FD0\u884C\u5386\u53F2\u5931\u8D25\uFF1A" + e.message;
+      historyError = e.status === 404 || e.status === 405 ? `\u672C\u673A\u670D\u52A1\u5C1A\u672A\u63D0\u4F9B\u8FD0\u884C\u5386\u53F2\u5217\u8868\uFF08GET /api/runs \u8FD4\u56DE HTTP ${e.status}\uFF09\u3002` : `\u8BFB\u53D6\u8FD0\u884C\u5386\u53F2\u5931\u8D25\uFF1A${e.message}`;
     }
     historyLoaded = true;
     renderRunHistory();
@@ -4527,7 +4549,7 @@
         size: file.size,
         text: "",
         sha256: null,
-        info: { header: [], n: 0, fatal: true, issues: [{ level: "fatal", text: "\u6587\u4EF6\u8FC7\u5927\uFF08" + fmtBytes(file.size) + "\uFF09\uFF0C\u8D85\u8FC7 " + fmtBytes(MAX_FILE_BYTES) + " \u4E0A\u9650\u3002" }] }
+        info: { header: [], n: 0, fatal: true, issues: [{ level: "fatal", text: `\u6587\u4EF6\u8FC7\u5927\uFF08${fmtBytes(file.size)}\uFF09\uFF0C\u8D85\u8FC7 ${fmtBytes(MAX_FILE_BYTES)} \u4E0A\u9650\u3002` }] }
       };
       renderFileCard();
       updateRunControls();
@@ -4542,7 +4564,7 @@
         size: file.size,
         text: "",
         sha256: null,
-        info: { header: [], n: 0, fatal: true, issues: [{ level: "fatal", text: "\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6\uFF1A" + asError(err).message }] }
+        info: { header: [], n: 0, fatal: true, issues: [{ level: "fatal", text: `\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6\uFF1A${asError(err).message}` }] }
       };
       renderFileCard();
       updateRunControls();
@@ -4566,7 +4588,7 @@
       if (!state.run.active) fileInput.click();
     });
     fileInput.addEventListener("change", () => {
-      const file = fileInput.files && fileInput.files[0];
+      const file = fileInput.files?.[0];
       if (file) handleFile(file);
       fileInput.value = "";
     });
@@ -4579,7 +4601,7 @@
       e.preventDefault();
       dropzone.classList.remove("is-dragover");
       if (state.run.active) return;
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      const file = e.dataTransfer?.files?.[0];
       if (file) handleFile(file);
     });
     $$('input[name="mode"]').forEach((radio) => {
@@ -4618,7 +4640,7 @@
     const dataRows = rows.slice(1);
     const issues = [];
     if (idIdx < 0 || labelIdx < 0) {
-      issues.push({ level: "fatal", text: "\u8868\u5934\u5FC5\u987B\u81F3\u5C11\u5305\u542B id \u4E0E label \u4E24\u5217\uFF1B\u5F53\u524D\u8868\u5934\uFF1A" + (header.join(" , ") || "\uFF08\u7A7A\uFF09") });
+      issues.push({ level: "fatal", text: `\u8868\u5934\u5FC5\u987B\u81F3\u5C11\u5305\u542B id \u4E0E label \u4E24\u5217\uFF1B\u5F53\u524D\u8868\u5934\uFF1A${header.join(" , ") || "\uFF08\u7A7A\uFF09"}` });
     }
     if (!dataRows.length) issues.push({ level: "fatal", text: "\u6CA1\u6709\u6570\u636E\u884C\u3002" });
     if (idIdx >= 0 && labelIdx >= 0) {
@@ -4636,14 +4658,14 @@
         if (!raw) emptyLabel += 1;
         else if (normalizeLabel(raw).code === null) unknown += 1;
       });
-      if (emptyId) issues.push({ level: "warn", text: "\u6709 " + emptyId + " \u6761\u8BB0\u5F55\u7F3A\u5C11 id\uFF0C\u670D\u52A1\u7AEF\u4F1A\u6309\u683C\u5F0F\u9519\u8BEF\u5904\u7406\u3002" });
-      if (dup) issues.push({ level: "warn", text: "\u68C0\u6D4B\u5230 " + dup + " \u4E2A\u91CD\u590D id\uFF0C\u670D\u52A1\u7AEF\u4F1A\u6309\u683C\u5F0F\u9519\u8BEF\u5904\u7406\u3002" });
-      if (emptyLabel) issues.push({ level: "warn", text: "\u6709 " + emptyLabel + " \u6761\u8BB0\u5F55\u7F3A\u5C11 label\u3002" });
-      if (unknown) issues.push({ level: "warn", text: "\u6709 " + unknown + " \u6761 label \u4E0D\u662F 0 / 1 \u6216\u6B63\u8D1F\u5411\u5199\u6CD5\uFF0C\u8BF7\u786E\u8BA4\u7B54\u6848\u6587\u4EF6\u3002" });
+      if (emptyId) issues.push({ level: "warn", text: `\u6709 ${emptyId} \u6761\u8BB0\u5F55\u7F3A\u5C11 id\uFF0C\u670D\u52A1\u7AEF\u4F1A\u6309\u683C\u5F0F\u9519\u8BEF\u5904\u7406\u3002` });
+      if (dup) issues.push({ level: "warn", text: `\u68C0\u6D4B\u5230 ${dup} \u4E2A\u91CD\u590D id\uFF0C\u670D\u52A1\u7AEF\u4F1A\u6309\u683C\u5F0F\u9519\u8BEF\u5904\u7406\u3002` });
+      if (emptyLabel) issues.push({ level: "warn", text: `\u6709 ${emptyLabel} \u6761\u8BB0\u5F55\u7F3A\u5C11 label\u3002` });
+      if (unknown) issues.push({ level: "warn", text: `\u6709 ${unknown} \u6761 label \u4E0D\u662F 0 / 1 \u6216\u6B63\u8D1F\u5411\u5199\u6CD5\uFF0C\u8BF7\u786E\u8BA4\u7B54\u6848\u6587\u4EF6\u3002` });
     }
     if (text.indexOf("\uFFFD") >= 0) issues.push({ level: "warn", text: "\u6587\u4EF6\u4F3C\u4E4E\u4E0D\u662F UTF-8 \u7F16\u7801\uFF0C\u53EF\u80FD\u5BFC\u81F4\u89E3\u6790\u5931\u8D25\u3002" });
     if (!issues.some((i) => i.level === "fatal" || i.level === "warn")) {
-      issues.push({ level: "ok", text: dataRows.length + " \u6761\u8BB0\u5F55\uFF0C\u8868\u5934\u5305\u542B id \u4E0E label\u3002" });
+      issues.push({ level: "ok", text: `${dataRows.length} \u6761\u8BB0\u5F55\uFF0C\u8868\u5934\u5305\u542B id \u4E0E label\u3002` });
     }
     if (bom) issues.push({ level: "ok", text: "\u68C0\u6D4B\u5230 UTF-8 BOM\uFF1A\u5C06\u539F\u6837\u63D0\u4EA4\uFF0C\u670D\u52A1\u7AEF\u4F1A\u81EA\u52A8\u5265\u79BB\u3002" });
     return { header, n: dataRows.length, hasBom: bom, issues, fatal: issues.some((i) => i.level === "fatal") };
@@ -4657,7 +4679,7 @@
     if (label.code === 0 && pred.code === 1) kind = "fp";
     else if (label.code === 1 && pred.code === 0) kind = "fn";
     return {
-      id: id === null ? "#" + (index + 1) : id,
+      id: id === null ? `#${index + 1}` : id,
       review: str(pick(r, "review", "text", "comment")) || "",
       label,
       pred,
@@ -4730,12 +4752,12 @@
     if (!Number.isFinite(ms)) return iso;
     const d = new Date(ms);
     const p = (n) => String(n).padStart(2, "0");
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
   function stamp2() {
     const d = /* @__PURE__ */ new Date();
     const p = (n) => String(n).padStart(2, "0");
-    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    return `${d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
   }
   function safeName(value) {
     return value.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "run";
@@ -4745,10 +4767,10 @@
   }
   function scoreErrorText(status, detail) {
     const d = detail || "\u540E\u7AEF\u672A\u8FD4\u56DE\u9519\u8BEF\u8BF4\u660E";
-    if (status === 400) return "\u7B54\u6848\u6587\u4EF6\u4E0D\u7B26\u5408\u8981\u6C42\uFF1A" + d + "\u3002\u8BF7\u6838\u5BF9\u8868\u5934\u662F\u5426\u5305\u542B id \u4E0E label\uFF0C\u4EE5\u53CA id \u662F\u5426\u4E0E\u8BE5\u6B21\u8FD0\u884C\u7684\u8F93\u5165\u4E00\u81F4\u3002";
-    if (status === 404) return "\u627E\u4E0D\u5230\u8FD9\u6B21\u8FD0\u884C\uFF0C\u6216\u672C\u673A\u670D\u52A1\u5C1A\u672A\u63D0\u4F9B\u7B54\u6848\u8BC4\u6D4B\u63A5\u53E3\uFF1A" + d + "\u3002\u8BF7\u5237\u65B0\u53EF\u8BC4\u6D4B\u8FD0\u884C\u540E\u91CD\u8BD5\u3002";
-    if (status === 409) return "\u8FD9\u6B21\u8FD0\u884C\u5F53\u524D\u4E0D\u80FD\u8BC4\u6D4B\uFF1A" + d + "\u3002\u8BF7\u786E\u8BA4\u8FD0\u884C\u5DF2\u5B8C\u6210\uFF0C\u4E14\u672C\u673A\u670D\u52A1\u6CA1\u6709\u5176\u4ED6\u4EFB\u52A1\u5360\u7528\u3002";
-    return "\u8BC4\u6D4B\u5931\u8D25\uFF1A" + d;
+    if (status === 400) return `\u7B54\u6848\u6587\u4EF6\u4E0D\u7B26\u5408\u8981\u6C42\uFF1A${d}\u3002\u8BF7\u6838\u5BF9\u8868\u5934\u662F\u5426\u5305\u542B id \u4E0E label\uFF0C\u4EE5\u53CA id \u662F\u5426\u4E0E\u8BE5\u6B21\u8FD0\u884C\u7684\u8F93\u5165\u4E00\u81F4\u3002`;
+    if (status === 404) return `\u627E\u4E0D\u5230\u8FD9\u6B21\u8FD0\u884C\uFF0C\u6216\u672C\u673A\u670D\u52A1\u5C1A\u672A\u63D0\u4F9B\u7B54\u6848\u8BC4\u6D4B\u63A5\u53E3\uFF1A${d}\u3002\u8BF7\u5237\u65B0\u53EF\u8BC4\u6D4B\u8FD0\u884C\u540E\u91CD\u8BD5\u3002`;
+    if (status === 409) return `\u8FD9\u6B21\u8FD0\u884C\u5F53\u524D\u4E0D\u80FD\u8BC4\u6D4B\uFF1A${d}\u3002\u8BF7\u786E\u8BA4\u8FD0\u884C\u5DF2\u5B8C\u6210\uFF0C\u4E14\u672C\u673A\u670D\u52A1\u6CA1\u6709\u5176\u4ED6\u4EFB\u52A1\u5360\u7528\u3002`;
+    return `\u8BC4\u6D4B\u5931\u8D25\uFF1A${d}`;
   }
   var runsSignature = "";
   var runsDirty = false;
@@ -4802,7 +4824,7 @@
   }
   function runOptionLabel(o) {
     const tag = o.isCurrent ? "\uFF08\u672C\u6B21\u8FD0\u884C\uFF0C\u63A8\u8350\uFF09" : o.isPreferred ? "\uFF08\u6700\u8FD1\u5B8C\u6210\uFF09" : "";
-    return modeText(o.mode) + " \xB7 " + (o.filename || "\u672A\u547D\u540D\u8F93\u5165") + " \xB7 " + o.runId + tag;
+    return `${modeText(o.mode)} \xB7 ${o.filename || "\u672A\u547D\u540D\u8F93\u5165"} \xB7 ${o.runId}${tag}`;
   }
   function renderScoreRuns(options) {
     const select = $("#score-run");
@@ -4813,7 +4835,9 @@
       runsSignature = signature;
       clear(select);
       if (!options.length) select.appendChild(h("option", { value: "", text: "\u6682\u65E0\u53EF\u8BC4\u6D4B\u7684\u8FD0\u884C" }));
-      options.forEach((o) => select.appendChild(h("option", { value: o.runId, text: runOptionLabel(o) })));
+      options.forEach((o) => {
+        select.appendChild(h("option", { value: o.runId, text: runOptionLabel(o) }));
+      });
     }
     let next = null;
     if (s2.selectedRunId && options.some((o) => o.runId === s2.selectedRunId)) next = s2.selectedRunId;
@@ -4882,7 +4906,7 @@
     else if (!run) hint.textContent = "\u8BF7\u9009\u62E9\u8981\u8BC4\u6D4B\u7684\u8FD0\u884C\u3002";
     else if (!file) hint.textContent = "\u9009\u62E9\u7B54\u6848 CSV \u540E\u5373\u53EF\u63D0\u4EA4\u8BC4\u6D4B\u3002";
     else if (!valid) hint.textContent = "\u7B54\u6848\u6587\u4EF6\u672A\u901A\u8FC7\u683C\u5F0F\u68C0\u67E5\uFF0C\u65E0\u6CD5\u63D0\u4EA4\u3002";
-    else hint.textContent = "\u5C06\u7528\u6240\u9009\u7B54\u6848\u8BC4\u6D4B\u8FD0\u884C " + run.runId + "\uFF08" + modeText(run.mode) + "\uFF09\u3002\u8BC4\u6D4B\u53EA\u8BFB\u53D6\u8BE5\u6B21\u8FD0\u884C\u7684\u9884\u6D4B\u7ED3\u679C\u3002";
+    else hint.textContent = `\u5C06\u7528\u6240\u9009\u7B54\u6848\u8BC4\u6D4B\u8FD0\u884C ${run.runId}\uFF08${modeText(run.mode)}\uFF09\u3002\u8BC4\u6D4B\u53EA\u8BFB\u53D6\u8BE5\u6B21\u8FD0\u884C\u7684\u9884\u6D4B\u7ED3\u679C\u3002`;
   }
   function renderScoreStatus(options) {
     const box = $("#score-status");
@@ -4892,7 +4916,7 @@
       renderState(box, {
         kind: "loading",
         title: "\u6B63\u5728\u8BC4\u6D4B\u2026",
-        message: "\u6B63\u5728\u7528\u7B54\u6848\u6587\u4EF6\u8BC4\u6D4B\u8FD0\u884C " + (s2.selectedRunId || "\u2014") + "\uFF0C\u5B8C\u6210\u540E\u81EA\u52A8\u663E\u793A\u6307\u6807\u3002"
+        message: `\u6B63\u5728\u7528\u7B54\u6848\u6587\u4EF6\u8BC4\u6D4B\u8FD0\u884C ${s2.selectedRunId || "\u2014"}\uFF0C\u5B8C\u6210\u540E\u81EA\u52A8\u663E\u793A\u6307\u6807\u3002`
       });
       return;
     }
@@ -4901,7 +4925,7 @@
         kind: "error",
         title: "\u8BC4\u6D4B\u5931\u8D25",
         message: scoreErrorText(s2.errorStatus, s2.errorDetail),
-        detail: s2.errorStatus ? "HTTP " + s2.errorStatus : "",
+        detail: s2.errorStatus ? `HTTP ${s2.errorStatus}` : "",
         retry: () => {
           void submitScore();
         }
@@ -4957,8 +4981,8 @@
   function recallSub(value, support, supportLabel, errLabel, errCount) {
     if (value === null) return "\u540E\u7AEF\u672A\u63D0\u4F9B";
     const parts = [fmtPct(value)];
-    if (support !== null) parts.push(supportLabel + " " + fmtInt(support) + " \u6761");
-    if (errCount !== null) parts.push(errLabel + " " + fmtInt(errCount));
+    if (support !== null) parts.push(`${supportLabel} ${fmtInt(support)} \u6761`);
+    if (errCount !== null) parts.push(`${errLabel} ${fmtInt(errCount)}`);
     return parts.join(" \xB7 ");
   }
   function metricCards(r) {
@@ -4973,21 +4997,21 @@
         primary: true,
         value: m.macroF1,
         fmt: fmt4,
-        sub: m.macroF1 === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(m.macroF1) + " \xB7 \u4E24\u7C7B\u7B49\u6743"
+        sub: m.macroF1 === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : `${fmtPct(m.macroF1)} \xB7 \u4E24\u7C7B\u7B49\u6743`
       },
       {
         label: "Accuracy",
         primary: true,
         value: m.accuracy,
         fmt: fmt4,
-        sub: m.accuracy === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(m.accuracy) + (m.n === null ? "" : " \xB7 " + fmtInt(m.n) + " \u6761")
+        sub: m.accuracy === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtPct(m.accuracy) + (m.n === null ? "" : ` \xB7 ${fmtInt(m.n)} \u6761`)
       },
       {
         label: "ECE",
         primary: true,
         value: m.ece,
         fmt: fmt4,
-        sub: m.ece === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : (m.eceBins === null ? "\u5206\u7BB1\u6570\u540E\u7AEF\u672A\u63D0\u4F9B" : fmtInt(m.eceBins) + " \u4E2A\u7B49\u5BBD\u7BB1") + " \xB7 \u8D8A\u4F4E\u8D8A\u597D"
+        sub: m.ece === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : "\u9884\u6D4B\u6982\u7387\u4E0E\u5B9E\u9645\u6B63\u786E\u7387\u7684\u504F\u5DEE\uFF1B\u6570\u503C\u8D8A\u5C0F\uFF0C\u6982\u7387\u8D8A\u51C6"
       },
       {
         label: "\u8D1F\u7C7B\u53EC\u56DE",
@@ -5007,19 +5031,21 @@
         label: "\u5355\u6761\u8017\u65F6",
         wide: true,
         value: lat.mean,
-        fmt: (v) => fmtMs(v) + " ms",
-        sub: lat.mean === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : "\u4E2D\u4F4D " + (lat.median === null ? "\u2014" : fmtMs(lat.median) + " ms") + " \xB7 P95 " + (lat.p95 === null ? "\u2014" : fmtMs(lat.p95) + " ms")
+        fmt: (v) => `${fmtMs(v)} ms`,
+        sub: lat.mean === null ? "\u540E\u7AEF\u672A\u63D0\u4F9B" : `\u4E2D\u4F4D ${lat.median === null ? "\u2014" : `${fmtMs(lat.median)} ms`} \xB7 P95 ${lat.p95 === null ? "\u2014" : `${fmtMs(lat.p95)} ms`}`
       },
       {
         label: "\u6837\u672C\u6570",
         wide: true,
         value: m.n,
         fmt: fmtInt,
-        sub: negSupport !== null && posSupport !== null ? "\u8D1F " + fmtInt(negSupport) + " / \u6B63 " + fmtInt(posSupport) : "\u672C\u6B21\u8BC4\u6D4B\u6837\u672C"
+        sub: negSupport !== null && posSupport !== null ? `\u8D1F ${fmtInt(negSupport)} / \u6B63 ${fmtInt(posSupport)}` : "\u672C\u6B21\u8BC4\u6D4B\u6837\u672C"
       }
     ];
     const grid = h("div", { class: "metrics score__metrics" });
-    specs.forEach((spec) => grid.appendChild(metricCard(spec)));
+    specs.forEach((spec) => {
+      grid.appendChild(metricCard(spec));
+    });
     return grid;
   }
   function confusionBlock(c) {
@@ -5089,7 +5115,9 @@
       td.appendChild(h("span", { class: "muted", text: row.negation === null && row.contrast === null ? "\u2014" : "\u65E0" }));
       return td;
     }
-    chips.forEach((chip) => td.appendChild(chip));
+    chips.forEach((chip) => {
+      td.appendChild(chip);
+    });
     return td;
   }
   function errorTable(rows) {
@@ -5156,15 +5184,15 @@
   function summaryText(r) {
     const m = r.metrics;
     const parts = ["\u8BC4\u6D4B\u5B8C\u6210"];
-    if (m.n !== null) parts.push(fmtInt(m.n) + " \u6761");
-    parts.push("Accuracy " + (m.accuracy === null ? "\u2014" : fmt4(m.accuracy)));
-    parts.push("Macro-F1 " + (m.macroF1 === null ? "\u2014" : fmt4(m.macroF1)));
-    let errors = "\u9519\u4F8B\u5217\u8868 " + fmtInt(r.errors.length) + " \u6761";
+    if (m.n !== null) parts.push(`${fmtInt(m.n)} \u6761`);
+    parts.push(`Accuracy ${m.accuracy === null ? "\u2014" : fmt4(m.accuracy)}`);
+    parts.push(`Macro-F1 ${m.macroF1 === null ? "\u2014" : fmt4(m.macroF1)}`);
+    let errors = `\u9519\u4F8B\u5217\u8868 ${fmtInt(r.errors.length)} \u6761`;
     if (r.confusion.fp !== null && r.confusion.fn !== null) {
-      errors += "\uFF08FP " + fmtInt(r.confusion.fp) + " \xB7 FN " + fmtInt(r.confusion.fn) + "\uFF09";
+      errors += `\uFF08FP ${fmtInt(r.confusion.fp)} \xB7 FN ${fmtInt(r.confusion.fn)}\uFF09`;
     }
     parts.push(errors);
-    return parts.join("\uFF0C") + "\u3002";
+    return `${parts.join("\uFF0C")}\u3002`;
   }
   function downloadScoreJson() {
     const r = state.score.result;
@@ -5173,7 +5201,7 @@
     const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "score-" + safeName(r.runId || r.requestRunId) + "-" + stamp2() + ".json";
+    link.download = `score-${safeName(r.runId || r.requestRunId)}-${stamp2()}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -5226,7 +5254,7 @@
     if (stale) {
       box.appendChild(h("p", {
         class: "score__note",
-        text: "\u5F53\u524D\u9009\u62E9\u5DF2\u53D8\u66F4\uFF0C\u4E0B\u65B9\u4ECD\u662F\u6B64\u524D\u8BC4\u6D4B\u7684\u7ED3\u679C\uFF08\u8FD0\u884C " + r.requestRunId + " \xB7 \u7B54\u6848 " + r.requestAnswerName + "\uFF09\uFF1B\u91CD\u65B0\u63D0\u4EA4\u540E\u66F4\u65B0\u3002"
+        text: `\u5F53\u524D\u9009\u62E9\u5DF2\u53D8\u66F4\uFF0C\u4E0B\u65B9\u4ECD\u662F\u6B64\u524D\u8BC4\u6D4B\u7684\u7ED3\u679C\uFF08\u8FD0\u884C ${r.requestRunId} \xB7 \u7B54\u6848 ${r.requestAnswerName}\uFF09\uFF1B\u91CD\u65B0\u63D0\u4EA4\u540E\u66F4\u65B0\u3002`
       }));
     }
     box.appendChild(metricCards(r));
@@ -5235,7 +5263,7 @@
     grid.appendChild(latencyBlock(r.metrics.latency));
     box.appendChild(grid);
     const errBlock = h("div", { class: "resultblock" });
-    errBlock.appendChild(h("p", { class: "resultblock__title", text: "\u9519\u4F8B\u5217\u8868\uFF08" + fmtInt(r.errors.length) + " \u6761\uFF09" }));
+    errBlock.appendChild(h("p", { class: "resultblock__title", text: `\u9519\u4F8B\u5217\u8868\uFF08${fmtInt(r.errors.length)} \u6761\uFF09` }));
     if (r.errors.length) {
       errBlock.appendChild(errorTable(r.errors));
       errBlock.appendChild(h("p", {
@@ -5256,8 +5284,8 @@
     const el = $("#score-disclaimer");
     if (!el) return;
     const n = state.overview ? state.overview.n : null;
-    const home = n === null ? "\u9996\u9875\u300C\u6838\u5FC3\u6307\u6807\u300D\u7684\u5185\u90E8\u7559\u51FA\u96C6\u5386\u53F2\u7ED3\u679C" : "\u9996\u9875\u300C\u6838\u5FC3\u6307\u6807\u300D\u7684 " + fmtInt(n) + " \u6761\u5185\u90E8\u7559\u51FA\u96C6\u5386\u53F2\u7ED3\u679C";
-    el.textContent = "\u672C\u533A\u6307\u6807\u53EA\u9488\u5BF9\u6240\u9009\u6700\u7EC8\u6D4B\u8BD5\u8FD0\u884C\u7684\u9884\u6D4B\u7ED3\u679C\uFF0C\u4E0E" + home + "\u4E0D\u662F\u540C\u4E00\u6279\u6570\u636E\uFF0C\u4E0D\u80FD\u76F8\u4E92\u6BD4\u8F83\u6216\u66FF\u4EE3\u3002";
+    const home = n === null ? "\u9996\u9875\u300C\u6838\u5FC3\u6307\u6807\u300D\u7684\u5185\u90E8\u7559\u51FA\u96C6\u5386\u53F2\u7ED3\u679C" : `\u9996\u9875\u300C\u6838\u5FC3\u6307\u6807\u300D\u7684 ${fmtInt(n)} \u6761\u5185\u90E8\u7559\u51FA\u96C6\u5386\u53F2\u7ED3\u679C`;
+    el.textContent = `\u672C\u533A\u6307\u6807\u53EA\u9488\u5BF9\u6240\u9009\u6700\u7EC8\u6D4B\u8BD5\u8FD0\u884C\u7684\u9884\u6D4B\u7ED3\u679C\uFF0C\u4E0E${home}\u4E0D\u662F\u540C\u4E00\u6279\u6570\u636E\uFF0C\u4E0D\u80FD\u76F8\u4E92\u6BD4\u8F83\u6216\u66FF\u4EE3\u3002`;
   }
   function setStage(el, stateKey, text, current) {
     if (!el) return;
@@ -5277,7 +5305,7 @@
       t1 = "\u9884\u6D4B\u8FD0\u884C\u4E2D\u2026";
     } else if (r.phase === "success") {
       s1 = "done";
-      t1 = "\u5DF2\u5B8C\u6210 \xB7 " + (r.file && r.file.name || r.runId || "\u672C\u6B21\u8FD0\u884C");
+      t1 = `\u5DF2\u5B8C\u6210 \xB7 ${r.file?.name || r.runId || "\u672C\u6B21\u8FD0\u884C"}`;
     } else if (r.phase === "failed") {
       s1 = "err";
       t1 = "\u8FD0\u884C\u5931\u8D25\uFF0C\u53EF\u91CD\u65B0\u53D1\u8D77";
@@ -5298,7 +5326,7 @@
     } else if (s2.phase === "success" && s2.result) {
       s22 = "done";
       const acc = s2.result.metrics.accuracy;
-      t2 = "\u5DF2\u51FA\u7ED3\u679C \xB7 Accuracy " + (acc === null ? "\u2014" : fmt4(acc));
+      t2 = `\u5DF2\u51FA\u7ED3\u679C \xB7 Accuracy ${acc === null ? "\u2014" : fmt4(acc)}`;
     } else if (!options.length) {
       s22 = "idle";
       t2 = "\u7B49\u5F85\u9636\u6BB5 1 \u5B8C\u6210";
@@ -5335,7 +5363,7 @@
     if (s2.phase === "scoring") return;
     const runId = s2.selectedRunId;
     const file = s2.file;
-    if (!runId || !file || !file.text || file.info.fatal) return;
+    if (!runId || !file?.text || file.info.fatal) return;
     const seq = ++s2.requestSeq;
     s2.phase = "scoring";
     s2.errorStatus = null;
@@ -5344,7 +5372,7 @@
     renderScore();
     let data;
     try {
-      data = await request(API.runs + "/" + encodeURIComponent(runId) + "/score", {
+      data = await request(`${API.runs}/${encodeURIComponent(runId)}/score`, {
         method: "POST",
         body: { filename: file.name, content: file.text },
         timeout: POST_TIMEOUT_MS
@@ -5382,7 +5410,7 @@
           n: 0,
           hasBom: false,
           fatal: true,
-          issues: [{ level: "fatal", text: "\u6587\u4EF6\u8FC7\u5927\uFF08" + fmtBytes(file.size) + "\uFF09\uFF0C\u8D85\u8FC7 " + fmtBytes(MAX_FILE_BYTES) + " \u4E0A\u9650\u3002" }]
+          issues: [{ level: "fatal", text: `\u6587\u4EF6\u8FC7\u5927\uFF08${fmtBytes(file.size)}\uFF09\uFF0C\u8D85\u8FC7 ${fmtBytes(MAX_FILE_BYTES)} \u4E0A\u9650\u3002` }]
         }
       };
       renderScore();
@@ -5397,7 +5425,7 @@
         size: file.size,
         text: "",
         sha256: null,
-        info: { header: [], n: 0, hasBom: false, fatal: true, issues: [{ level: "fatal", text: "\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6\uFF1A" + asError(err).message }] }
+        info: { header: [], n: 0, hasBom: false, fatal: true, issues: [{ level: "fatal", text: `\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6\uFF1A${asError(err).message}` }] }
       };
       renderScore();
       return;
@@ -5422,7 +5450,7 @@
       if (idle()) input.click();
     });
     input.addEventListener("change", () => {
-      const file = input.files && input.files[0];
+      const file = input.files?.[0];
       if (file) void handleAnswerFile(file);
       input.value = "";
     });
@@ -5435,7 +5463,7 @@
       e.preventDefault();
       zone.classList.remove("is-dragover");
       if (!idle()) return;
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      const file = e.dataTransfer?.files?.[0];
       if (file) void handleAnswerFile(file);
     });
     $("#score-run").addEventListener("change", (e) => {
@@ -5483,7 +5511,7 @@
     await Promise.allSettled(tasks);
     state.loadedAt = /* @__PURE__ */ new Date();
     const el = $("#loaded-at");
-    if (el) el.textContent = "\u6700\u8FD1\u52A0\u8F7D " + fmtClock(state.loadedAt);
+    if (el) el.textContent = `\u6700\u8FD1\u52A0\u8F7D ${fmtClock(state.loadedAt)}`;
     if (state.busy) state.pendingRender = true;
   }
   function bindEvents() {
@@ -5590,12 +5618,16 @@
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        links.forEach((l) => l.removeAttribute("aria-current"));
+        links.forEach((l) => {
+          l.removeAttribute("aria-current");
+        });
         const link = map.get(entry.target);
         if (link) link.setAttribute("aria-current", "true");
       });
     }, { rootMargin: "-15% 0px -70% 0px", threshold: 0 });
-    map.forEach((_, section) => observer.observe(section));
+    map.forEach((_, section) => {
+      observer.observe(section);
+    });
   }
   function init() {
     setBusyHooks({

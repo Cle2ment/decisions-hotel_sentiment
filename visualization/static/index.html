@@ -171,7 +171,7 @@
     <section class="section" id="analysis" aria-labelledby="h-analysis">
       <header class="section__head">
         <h2 id="h-analysis">诊断图表</h2>
-        <p class="section__desc">混淆矩阵、可靠性图与风险—覆盖曲线由后端分析结果绘制；FN/FP 分布、语言机制分组与长度分箱由预测明细计算。图表只读，界面不提供任何阈值或调参控件；点击图表元素可把对应筛选应用到预测明细表，每张图可导出 2x PNG。</p>
+        <p class="section__desc">混淆矩阵、可靠性图与风险—覆盖曲线由后端分析结果绘制；FN/FP 分布、语言机制分组与评论长度由预测明细计算。图表只读，界面不提供任何阈值或调参控件；点击图表元素可把对应筛选应用到预测明细表，每张图可导出 2x PNG。</p>
       </header>
 
       <p class="busy-note" id="analysis-busy" hidden>运行进行中，图表暂停渲染；本次运行结束后自动显示。</p>
@@ -244,7 +244,7 @@
 
         <figure class="card chart-card" id="fig-length">
           <div class="chart-card__head">
-            <h3 class="card__title">评论长度分箱错误率</h3>
+            <h3 class="card__title">评论长度与错误率</h3>
             <button type="button" class="btn btn--ghost btn--sm chart-export" data-slug="length-bins" hidden>导出 PNG</button>
           </div>
           <div class="chart" id="chart-length"></div>
