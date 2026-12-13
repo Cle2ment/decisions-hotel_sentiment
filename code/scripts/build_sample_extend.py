@@ -10,14 +10,15 @@
 
 边界：
 
-- 这不是教师正式 Test_Set，也不是人工重新标注金标；VN 标签有 LLM + 人工校验，
+- 这不是正式最终测试集，也不是人工重新标注金标；VN 标签有 LLM + 人工校验，
   MAiDE 标签来自源数据评分/情感口径。两源都只作辅助训练/困难诊断。
-- 不把教师 sample 10 条放入训练；仅用其文本做去重排除。
-- 与 ChnSentiCorp 的 train/validation/test 及教师 sample 做精确文本去重，避免把
+- 不把最终测试的 10 条样例放入训练；仅用其文本做去重排除。
+- 与 ChnSentiCorp 的 train/validation/test 及最终测试样例 做精确文本去重，避免把
   内部测试文本带进扩展训练集。
-- 输出 `input.csv`/`answer.csv`（仿 sample 的两文件结构）、`train.csv`/
-  `validation.csv`/`test.csv`（按 source+label 分层 70/15/15，seed=13）和
-  `sources.json`/`README.md`。
+- 输出 `input.csv`/`answer.csv`（带来源的完整视图）、`answer_strict.csv`
+  （严格等于最终测试样例的六列；类别为透明映射）、`metadata.csv`（来源/反讽）、
+  `train.csv`/`validation.csv`/`test.csv`（按 source+label 分层 70/15/15，
+  seed=13）和 `sources.json`/`README.md`。
 
 用法（在 code/ 下）：
 
@@ -43,6 +44,16 @@ sys.path.insert(0, str(ROOT / "code" / "src"))
 from analysis import mark_contrast, mark_negation
 
 SEED = 13
+STRICT_COLUMNS = ["id", "review", "label", "label_text", "category", "difficulty"]
+# 最终测试样例的四类；映射是透明启发式，不是原始类别。
+STRICT_CATEGORY_MAP = {
+    "basic": "basic_clear",
+    "negation": "negation",
+    "contrast": "contrast_shift",
+    "negation_contrast": "contrast_shift",
+    "sarcasm": "sarcasm_implicit_mixed",
+}
+STRICT_DIFFICULTY_MAP = {"easy": "Easy", "medium": "Medium", "hard": "Hard"}
 SOURCES = {
     "vn_msasar": {
         "license": "CC-BY-4.0",
@@ -210,6 +221,17 @@ def main() -> int:
     ]
     data[all_cols].to_csv(OUT / "answer.csv", index=False, encoding="utf-8-sig")
     data[["id", "review"]].to_csv(OUT / "input.csv", index=False, encoding="utf-8-sig")
+
+    strict = data[STRICT_COLUMNS].copy()
+    strict["category"] = strict["category"].map(STRICT_CATEGORY_MAP)
+    strict["difficulty"] = strict["difficulty"].map(STRICT_DIFFICULTY_MAP)
+    if strict[["category", "difficulty"]].isna().any().any():
+        raise ValueError("存在未映射的 strict category/difficulty")
+    strict.to_csv(OUT / "answer_strict.csv", index=False, encoding="utf-8-sig")
+    data[["id", "source", "source_id", "sarcasm"]].to_csv(
+        OUT / "metadata.csv", index=False, encoding="utf-8-sig"
+    )
+
     for name, part in (("train", train), ("validation", val), ("test", test)):
         part[["id", "review", "label", "source", "source_id", "sarcasm"]].to_csv(
             OUT / f"{name}.csv", index=False, encoding="utf-8"
@@ -231,11 +253,23 @@ def main() -> int:
         "difficulty_counts": {
             str(k): int(v) for k, v in data["difficulty"].value_counts().items()
         },
+        "strict": {
+            "columns": STRICT_COLUMNS,
+            "category_map": STRICT_CATEGORY_MAP,
+            "difficulty_map": STRICT_DIFFICULTY_MAP,
+            "category_counts": {
+                str(k): int(v) for k, v in strict["category"].value_counts().items()
+            },
+            "difficulty_counts": {
+                str(k): int(v) for k, v in strict["difficulty"].value_counts().items()
+            },
+        },
         "sources": SOURCES,
         "dropped": dropped,
         "notes": [
-            "教师 sample 10 条仅用于去重排除，不进入训练。",
-            "VN-MSASar 为真实评论；MAiDE-up 为真实评论；标签非教师人工金标。",
+            "最终测试的 10 条样例仅用于去重排除，不进入训练。",
+            "VN-MSASar 为真实评论；MAiDE-up 为真实评论；标签非人工金标。",
+            "answer_strict.csv 的 category/difficulty 是透明映射，不是原始标注。",
             "test.csv 仅用于扩展集自测，不能用于模型/阈值选择。",
         ],
     }
@@ -247,6 +281,8 @@ def main() -> int:
         for name in (
             "input.csv",
             "answer.csv",
+            "answer_strict.csv",
+            "metadata.csv",
             "train.csv",
             "validation.csv",
             "test.csv",

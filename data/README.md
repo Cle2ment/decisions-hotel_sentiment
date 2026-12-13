@@ -4,7 +4,7 @@
 
 | 目录 | 内容 |
 |---|---|
-| `sample/` | 教师提供的 10 条样例：输入、参考答案、输出格式样例 |
+| `sample/` | 最终测试提供的 10 条样例：输入、参考答案、输出格式样例 |
 | `sample_extend/` | 真实中文酒店评论困难扩展集，用于辅助训练/困难诊断 |
 
 ### `sample/`
@@ -15,13 +15,14 @@
 | `sample/answer.csv` | 对应参考答案（仅用于样例自测，不参与训练或调参） |
 | `sample/output.csv` + `sample/output.csv.meta.json` | 程序输出格式示例 |
 
-教师正式 Test_Set 为同格式 120 条，另行提供；当前样例不代表正式成绩。
+正式最终测试集 为同格式 120 条，另行提供；当前样例不代表正式成绩。
 样例来源与用法见 [`sample/README.md`](sample/README.md)。
 
 ### `sample_extend/`
 
-真实中文酒店评论扩展集，包含 `input.csv`、`answer.csv`、`train/validation/test` 和
-来源/许可清单。它**不是**教师正式测试集，标签来自公开语料口径，不是人工金标。
+真实中文酒店评论扩展集，包含 `input.csv`、带来源的 `answer.csv`、
+与最终测试样例六列一致的 `answer_strict.csv`、`metadata.csv`、`train/validation/test`
+和来源/许可清单。它**不是**正式最终测试集，标签来自公开语料口径，不是人工金标。
 详见 [`sample_extend/README.md`](sample_extend/README.md)。
 
 ## 2. 输入与输出格式

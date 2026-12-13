@@ -1,7 +1,7 @@
 # sample_extend：真实中文酒店评论困难扩展集
 
-本目录是 **辅助训练/困难诊断集**，不是教师正式 Test_Set，也不是人工重新标注的金标。
-教师 10 条 sample 只用于文本去重排除，**不进入本训练集**。
+本目录是 **辅助训练/困难诊断集**，不是正式最终测试集，也不是人工重新标注的金标。
+最终测试的 10 条样例只用于文本去重排除，**不进入本训练集**。
 
 ## 数据来源
 
@@ -11,7 +11,7 @@
 | MAiDE-up 中文真实评论 | 964 | 源数据情感/评分标签；见 NAACL 2025 Findings | 真实酒店评论；已按此前审计口径过滤；DOI `10.18653/v1/2025.findings-naacl.88` |
 
 来源与标签说明见 [`sources.json`](sources.json)。两源合计 **2,739 条**：正向 1,867 / 负向 872。
-标签不是教师人工金标；VN-MSASar 含 LLM + 人工校验，MAiDE 为源数据情感/评分口径。
+标签不是人工金标；VN-MSASar 含 LLM + 人工校验，MAiDE 为源数据情感/评分口径。
 
 未纳入主训练集、但已审计过的候选：
 
@@ -26,9 +26,24 @@
 | 文件 | 说明 |
 |---|---|
 | `input.csv` | 全部扩展集输入（`id,review`） |
-| `answer.csv` | 全部扩展集答案（含 `label,label_text,category,difficulty,source,source_id,sarcasm`） |
+| `answer.csv` | 带来源的完整答案（含 `source,source_id,sarcasm`） |
+| `answer_strict.csv` | **严格等于最终测试样例答案六列**：`id,review,label,label_text,category,difficulty` |
+| `metadata.csv` | 与 strict 对齐的来源/反讽字段：`id,source,source_id,sarcasm` |
 | `train.csv` / `validation.csv` / `test.csv` | 按 `source+label` 分层 70/15/15，seed=13；用于扩展集内部实验 |
-| `sources.json` | 来源、许可、数量、标签分布、SHA-256 |
+| `sources.json` | 来源、许可、数量、标签分布、strict 映射、SHA-256 |
+
+`answer_strict.csv` 的类别映射是透明启发式，不是原始类别：
+
+| 扩展集内部类别 | strict 类别 |
+|---|---|
+| `basic` | `basic_clear` |
+| `negation` | `negation` |
+| `contrast` | `contrast_shift` |
+| `negation_contrast` | `contrast_shift` |
+| `sarcasm` | `sarcasm_implicit_mixed` |
+
+`difficulty` 也从 `easy/medium/hard` 映射为 `Easy/Medium/Hard`。映射关系同时写入
+`sources.json` 的 `strict` 字段。
 
 `category` 和 `difficulty` 是按否定/转折线索生成的透明启发式标签，**不是人工难度金标**：
 `sarcasm` → hard；否定+转折 → hard；转折 → hard；否定 → medium；其余 → easy。
@@ -67,7 +82,7 @@ uv run python scripts/train_laya.py \
 ```
 
 这会用 `train.csv` 训练、`validation.csv` 选头；它只说明“能否拟合扩展集”，
-不足以证明内部留出集或教师正式测试会提升。
+不足以证明内部留出集或正式最终测试会提升。
 
 ### 2. 与原训练集合并（推荐的对照实验）
 
@@ -107,7 +122,7 @@ uv run python scripts/train_laya.py \
 
 ## 边界
 
-- 不把教师 sample 10 条或内部 test 放入训练；
-- 不根据教师 sample 或扩展集 test 调阈值、规则或校准器；
+- 不把最终测试的 10 条样例或内部 test 放入训练；
+- 不根据最终测试样例或扩展集 test 调阈值、规则或校准器；
 - 扩展集标签来自公开来源口径，不是人工金标；需要人工复核后再用于正式提交；
 - `sarcasm` 只有 VN-MSASar 明确标注，MAiDE 行留空，不能把空值当成“非反讽”。

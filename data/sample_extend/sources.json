@@ -24,6 +24,39 @@
     "medium": 691,
     "hard": 346
   },
+  "strict": {
+    "columns": [
+      "id",
+      "review",
+      "label",
+      "label_text",
+      "category",
+      "difficulty"
+    ],
+    "category_map": {
+      "basic": "basic_clear",
+      "negation": "negation",
+      "contrast": "contrast_shift",
+      "negation_contrast": "contrast_shift",
+      "sarcasm": "sarcasm_implicit_mixed"
+    },
+    "difficulty_map": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "category_counts": {
+      "basic_clear": 1702,
+      "negation": 691,
+      "contrast_shift": 292,
+      "sarcasm_implicit_mixed": 54
+    },
+    "difficulty_counts": {
+      "Easy": 1702,
+      "Medium": 691,
+      "Hard": 346
+    }
+  },
   "sources": {
     "vn_msasar": {
       "license": "CC-BY-4.0",
@@ -43,13 +76,16 @@
     "non_chinese": 32
   },
   "notes": [
-    "教师 sample 10 条仅用于去重排除，不进入训练。",
-    "VN-MSASar 为真实评论；MAiDE-up 为真实评论；标签非教师人工金标。",
+    "最终测试的 10 条样例仅用于去重排除，不进入训练。",
+    "VN-MSASar 为真实评论；MAiDE-up 为真实评论；标签非人工金标。",
+    "answer_strict.csv 的 category/difficulty 是透明映射，不是原始标注。",
     "test.csv 仅用于扩展集自测，不能用于模型/阈值选择。"
   ],
   "sha256": {
     "input.csv": "912e0ec57f4c65e381fc76953d293703552a9ccd9478fada206742790973c7ba",
     "answer.csv": "0431b99ac6d76b941aceacbddc1ca11c4a0f5cbb89fc6975f130affc451728fd",
+    "answer_strict.csv": "f7ba39e1cc5fe89fa03d92bf23f9d18212e38edc4112cf005d30bd601bda10f5",
+    "metadata.csv": "763b8e807691ec44302e01c8f592f164d6ea95b19cfd066f052b28f7591421ec",
     "train.csv": "87512f5102e8dca0f6a3177475098376bbe9a657957f53875dfda9c452065d8c",
     "validation.csv": "72f85376784540ab848c3b6eda0cbb58e3c1327b5939c99949a8df10e0fa379a",
     "test.csv": "6941de174bb7f7f6e981b2d1aa6aa655737c6aff421654284609a9c457825880"
