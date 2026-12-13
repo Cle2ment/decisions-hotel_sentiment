@@ -1,0 +1,6 @@
+# The core project keeps its existing settings in code/pyproject.toml.
+# Apply the same import grouping to Python files outside code/, including local experiment scripts.
+extend = "code/pyproject.toml"
+src = ["code/src", "code/tests", "code/scripts"]
+target-version = "py313"
+extend-exclude = ["vendor"]
