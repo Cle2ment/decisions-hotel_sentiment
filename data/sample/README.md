@@ -16,7 +16,7 @@
 来自最终测试提供的课题一样例包；Git 历史中最初提交为：
 
 ```text
-ec814a5 data: add teacher topic1 sample files
+ec814a5
 ```
 
 最初位于 `data/topic1/`，后扁平化到 `data/`，现在归档到 `data/sample/`。

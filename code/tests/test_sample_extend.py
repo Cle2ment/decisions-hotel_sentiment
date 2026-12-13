@@ -9,13 +9,13 @@ import pandas as pd
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "sample_extend"
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data" / "sample"
 SAMPLE_COLUMNS = ["id", "review", "label", "label_text", "category", "difficulty"]
-TEACHER_CATEGORIES = {
+SAMPLE_CATEGORIES = {
     "basic_clear",
     "negation",
     "contrast_shift",
     "sarcasm_implicit_mixed",
 }
-TEACHER_DIFFICULTIES = {"Easy", "Medium", "Hard"}
+SAMPLE_DIFFICULTIES = {"Easy", "Medium", "Hard"}
 GENERATED_CSVS = (
     "input.csv",
     "answer.csv",
@@ -39,7 +39,7 @@ def _read_sample(name: str) -> pd.DataFrame:
     )
 
 
-def test_strict_columns_match_teacher_sample():
+def test_strict_columns_match_sample():
     strict = _read("answer_strict.csv")
     sample = _read_sample("answer.csv")
     assert list(strict.columns) == SAMPLE_COLUMNS
@@ -47,18 +47,18 @@ def test_strict_columns_match_teacher_sample():
     assert len(strict) > 0
 
 
-def test_strict_vocab_matches_teacher_sample():
+def test_strict_vocab_matches_sample():
     strict = _read("answer_strict.csv")
     sample = _read_sample("answer.csv")
     assert set(strict["label"]) == set(sample["label"])
     assert set(strict["label_text"]) == set(sample["label_text"])
     assert set(strict["category"]) == set(sample["category"])
     assert set(strict["difficulty"]) == set(sample["difficulty"])
-    assert set(strict["category"]) <= TEACHER_CATEGORIES
-    assert set(strict["difficulty"]) <= TEACHER_DIFFICULTIES
+    assert set(strict["category"]) <= SAMPLE_CATEGORIES
+    assert set(strict["difficulty"]) <= SAMPLE_DIFFICULTIES
 
 
-def test_strict_encoding_and_newlines_match_teacher_sample():
+def test_strict_encoding_and_newlines_match_sample():
     sample_raw = (SAMPLE_DIR / "answer.csv").read_bytes()
     strict_raw = (DATA_DIR / "answer_strict.csv").read_bytes()
     assert sample_raw[:3] == b"\xef\xbb\xbf"
@@ -85,8 +85,8 @@ def test_strict_ids_reviews_labels_match_full_view():
 
 def test_strict_category_and_difficulty_vocab():
     strict = _read("answer_strict.csv")
-    assert set(strict["category"]) <= TEACHER_CATEGORIES
-    assert set(strict["difficulty"]) <= TEACHER_DIFFICULTIES
+    assert set(strict["category"]) <= SAMPLE_CATEGORIES
+    assert set(strict["difficulty"]) <= SAMPLE_DIFFICULTIES
     assert (
         not strict[["id", "review", "label", "category", "difficulty"]]
         .eq("")
