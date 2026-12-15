@@ -53,7 +53,7 @@
 
 ## 验证与提交
 
-- 分支与合并严格按 `CONTRIBUTING.md`：`experiment/*`、`fix/*`、`docs/*` 推送后通过 `gh pr create` 建 PR，经检查和 PR 合并 `master`；不直接向 `master` 推送，也不用本地 `git merge --ff-only` 绕过 PR。
+- [开发与发布规则](CONTRIBUTING.md#开发分支与-pr)：维护者发起的低风险日常开发、已有报告撰写和小更新可直推主线；首次新增功能或工作流程、高风险重构和新模型版本训练须走分支与 PR。提交和推送仍须有本次授权；分支清理按同一规则执行。
 - 行为准则见 `CODE_OF_CONDUCT.md`。
 
 在 `code/` 下按改动范围运行：
