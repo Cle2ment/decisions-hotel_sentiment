@@ -37,6 +37,7 @@ __pycache__/
 /report/main.tex
 /report/manuscript/
 /report/assets/
+/report/scripts/
 
 # LaTeX auxiliaries, logs, and editor backups
 *.acn
