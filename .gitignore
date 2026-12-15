@@ -34,6 +34,7 @@ __pycache__/
 
 # Report drafts: release only approved sources and figures
 /report/README.md
+/report/latexmkrc
 /report/main.tex
 /report/manuscript/
 /report/assets/
