@@ -1,5 +1,5 @@
 # 启动酒店评论情感判断的可视化工作台（PowerShell 7）。
-# 用法：双击仓库根目录 demo.cmd；或 pwsh -NoProfile -File code/scripts/start_visualization.ps1
+# 用法：双击仓库根目录 demo.bat；或 pwsh -NoProfile -File code/scripts/start_visualization.ps1
 # 两个服务分别在新窗口运行；关闭对应窗口即可停止。
 
 param(

@@ -12,7 +12,7 @@
 pwsh -NoProfile -File code/scripts/start_visualization.ps1
 ```
 
-也可以直接在资源管理器中双击仓库根目录的 `demo.cmd`；它调用同一脚本，并默认用 Microsoft Edge 打开工作台。
+也可以直接在资源管理器中双击仓库根目录的 `demo.bat`；它调用同一脚本，并默认用 Microsoft Edge 打开工作台。
 
 脚本会依次：
 
