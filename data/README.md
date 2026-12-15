@@ -5,6 +5,7 @@
 | 目录 | 内容 |
 |---|---|
 | `sample/` | 最终测试提供的 10 条样例：输入、参考答案、输出格式样例 |
+| `test/` | [教师提供的 120 条正式输入](test/hotel_test_input.csv)，不含正式答案 |
 | `sample_extend/` | 真实中文酒店评论困难扩展集；当前封版训练集 + 困难诊断 |
 
 ### `sample/`
@@ -15,7 +16,7 @@
 | `sample/answer.csv` | 对应参考答案（仅用于样例自测，不参与训练或调参） |
 | `sample/output.csv` + `sample/output.csv.meta.json` | 程序输出格式示例 |
 
-正式最终测试集 为同格式 120 条，另行提供；当前样例不代表正式成绩。
+正式测试输入使用相同格式；当前样例不代表正式成绩。本地复核用的参考标注不是教师答案，不随仓库分发。
 样例来源与用法见 [`sample/README.md`](sample/README.md)。
 
 ### `sample_extend/`
