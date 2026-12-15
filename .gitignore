@@ -1,22 +1,68 @@
+# Local tooling
 .slim/deepwork/
 .slim/worktrees/
 .slim/worktrees.json
-
 .vscode/
+.mineru-service.lock
 
+# Local notes, data, and artifacts
 /GLOSSARY.md
-
-/references
-/plan
-
-/code/.venv/
+/references/
+/plan/
+/.local/
 /artifacts/
-__pycache__/
-visualization/node_modules/
+/data/test/answer_reference.csv
 
+# Dependencies and caches
+/code/.venv/
+/visualization/node_modules/
+__pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
 .ty_cache/
 
-.mineru-service.lock
+# Local report files and exports
+/report/private/
+/report/archive/
+/report/evidence/
+/report/drafts/
+/report/build/
+/report/assets/figures/preliminary/
+/report/*.pdf
+/report/**/*.out
+
+# Report drafts: release only approved sources and figures
+/report/README.md
+/report/main.tex
+/report/manuscript/
+/report/assets/
+
+# LaTeX auxiliaries, logs, and editor backups
+*.acn
+*.acr
+*.alg
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.dvi
+*.fdb_latexmk
+*.fls
+*.glg
+*.glo
+*.gls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.nav
+*.run.xml
+*.snm
+*.synctex*
+*.toc
+*.vrb
+*.xdv
+*.bak*
