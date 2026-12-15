@@ -217,7 +217,6 @@ uv run python scripts/generate_figures.py --run-dir ../artifacts/final/laya --ba
 
 ## 7. 常见问题
 
-- **VSCode 提示无法解析 `joblib` 等导入**：先执行 `uv sync --locked`，再重新加载窗口。仓库根目录的 `ty.toml` 已用相对路径指定 `code/.venv`，无需创建 `.vscode/settings.json`。
 - **CUDA 显示 False**：不要改批大小或换模型；先确认 `uv sync --locked` 成功，且 PyTorch 为 `2.11.0+cu128`。
 - **离线时提示快照不存在**：先联网运行一次 `smoke_model.py`，确认下载完整后再离线预测。
 - **显存不足**：关闭其他占显存的程序，保持 `--micro-batch 1`；不要偏离课程输入配置。
