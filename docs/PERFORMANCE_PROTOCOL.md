@@ -6,4 +6,6 @@
 - 缓冲写入与回放沿用单任务锁；回放后复制输出。加速不改变预测流程、校准和输出格式。
 - 复验时在同一设备、精度、模型配置和输入下比较 eager 与 Graph，检查 `id/pred_label/confidence` 一致性。将模型加载、预热、捕获和总墙钟与 batch=1 的逐评论推理耗时分开报告。
 
-启动方式见 [可视化与离线工作台](VISUALIZATION.md)，复验、计时字段和封版记录见 [最终验收](FINAL_ACCEPTANCE.md)。
+扩展训练前的模型用 120 条压力输入做过 3 轮同进程配对测试。双顺序合并前向的中位耗时从 23.93 ms 降到 9.30 ms（-61.2%），P95 从 36.15 ms 降到 10.46 ms；预测标签和概率一致，max|Δp|=0，没有触发 eager 回退。原始汇总见 `artifacts/cuda_graph/validation_120.json`（仅本地保留）。当前封版另有正式 120 条输入的本地离线运行记录（10.91 ms/条），见 [最终验收](FINAL_ACCEPTANCE.md)。
+
+启动方式见 [可视化与离线工作台](VISUALIZATION.md)，计时字段和封版验收记录见 [最终验收](FINAL_ACCEPTANCE.md)。

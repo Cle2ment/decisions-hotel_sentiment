@@ -1,11 +1,11 @@
-# 酒店评论情感判断：测试数据
+# 酒店评论情感判断：测试数据示例
 
 ## 1. 目录
 
 | 目录 | 内容 |
 |---|---|
-| `sample/` | 最终测试提供的 10 条样例：输入、参考答案、输出格式样例 |
-| `test/` | [教师提供的 120 条正式输入](test/hotel_test_input.csv)，不含正式答案 |
+| `sample/` | 10 条自测样例：输入、参考答案、输出格式样例 |
+| `test/` | 120 条离线验收输入 [hotel_test_input.csv](test/hotel_test_input.csv)，不含官方答案或评分 |
 | `sample_extend/` | 真实中文酒店评论困难扩展集；当前封版训练集 + 困难诊断 |
 
 ### `sample/`
@@ -14,18 +14,19 @@
 |---|---|
 | `sample/input.csv` | 测试输入样式示例，UTF-8 CSV，固定 `id,review` |
 | `sample/answer.csv` | 对应参考答案（仅用于样例自测，不参与训练或调参） |
-| `sample/output.csv` + `sample/output.csv.meta.json` | 程序输出格式示例 |
+| `sample/output.csv` | 输出格式示例（另见 `sample/output.csv.meta.json`） |
 
-正式测试输入使用相同格式；当前样例不代表正式成绩。本地复核用的参考标注不是教师答案，不随仓库分发。
-样例来源与用法见 [`sample/README.md`](sample/README.md)。
+样例只用于格式验证和样例诊断，不代表正式成绩。来源与用法见 [`sample/README.md`](sample/README.md)。
+
+### `test/`
+
+`test/hotel_test_input.csv` 有 120 条、固定两列 `id,review`，已用于本地离线运行验证。本地自行整理的参考标注不随仓库分发，也不是官方答案。
 
 ### `sample_extend/`
 
-真实中文酒店评论扩展集，包含 `input.csv`、带来源的 `answer.csv`、
-与最终测试样例六列一致的 `answer_strict.csv`、`metadata.csv`、`train/validation/test`
-和来源/许可清单。它**不是**正式最终测试集，标签来自公开语料口径，不是人工金标。
-当前封版使用其 `train` 划分参与训练；`validation/test` 只作扩展集诊断。
-详见 [`sample_extend/README.md`](sample_extend/README.md)。
+真实中文酒店评论扩展集，包含 `input.csv`、带来源的 `answer.csv`、六列标注 `answer_strict.csv`、`metadata.csv`、`train/validation/test` 以及来源和许可清单。它不是正式最终测试集，标签来自公开语料口径，并由小组完成人工审核。当前封版只用其中的 `train` 划分训练，`validation/test` 仅用于扩展集诊断，详见 [`sample_extend/README.md`](sample_extend/README.md)。
+
+正式 120 条输入沿用 `sample/input.csv` 的两列格式，不需要答案列。
 
 ## 2. 输入与输出格式
 
@@ -41,7 +42,7 @@ SAMPLE1_05,"傍晚办入住时赶上会议团排了十多分钟队确实有点�
 
 - `id` 唯一且顺序固定；
 - `review` 为评论文本；
-- 正式评测输入为同格式 120 条，不需要答案列。
+- 正式 120 条离线验收输入见 [`test/hotel_test_input.csv`](test/hotel_test_input.csv)，不需要答案列。
 
 **程序批量输出（`sample/output.csv`，固定列：`id,pred_label,confidence,latency_ms`）**：
 

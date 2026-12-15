@@ -1,6 +1,6 @@
 # 手动测试说明
 
-本说明用于验证代码、训练、评测和离线预测，不涉及报告或 PPT。正式最终测试演练见 [FINAL_RUNBOOK.md](FINAL_RUNBOOK.md)。命令默认在 **PowerShell 7（pwsh）** 中执行。
+本说明覆盖代码、训练、评测和离线预测的手动验证。离线测试演练见 [FINAL_RUNBOOK.md](FINAL_RUNBOOK.md)，课程报告的写作与排版见 [`report/README.md`](../report/README.md)（报告源文件仅本地保留）。以下命令默认使用 **PowerShell 7（pwsh）**。
 
 ## 1. 准备一次环境
 
@@ -137,7 +137,7 @@ uv run python scripts/analyze_errors.py --predictions ../artifacts/runs/manual/e
 
 应生成 `slice_metrics.json`、`slice_predictions.csv` 和 `failure_cases.csv`。这些分片是规则候选，失败原因仍需人工复核，不能把字符串命中当作人工标注结论。
 
-最终冻结参考值（2026-12-13 起为 sample_extend 全量混合封版）：validation Macro-F1 约 0.8949、ECE 约 0.0096；test Macro-F1 约 0.8932、ECE 约 0.0219；最终测试 sample 8/10。该封版按高难样本优先采用，validation/test 低于上一封版；上一封版归档在 `artifacts/archive/final_before_sample_extend_20261213/`。
+当前封版自 2026-12-13 起使用 sample_extend 全量混合：validation Macro-F1 约 0.8949、ECE 约 0.0096；test Macro-F1 约 0.8932、ECE 约 0.0219；10 条自测样例 8/10。这一版按高难样本优先原则选择，validation 和 test 都低于上一封版；上一封版归档在 `artifacts/archive/final_before_sample_extend_20261213/`。
 
 ### 候选矩阵的暂停与恢复
 
@@ -197,7 +197,7 @@ print('PREDICTION CHECK OK')
 
 通常前两条分别预测正向、负向；第三条用于观察转折评论，不把人工预期当作程序正确性的唯一判据。
 
-用样例做端到端格式校验与答案自测（`data/` 为 10 条样例；正式评测输入为同格式 120 条）：
+用样例做端到端格式校验与答案自测（`data/sample/` 为 10 条样例；正式输入 `data/test/hotel_test_input.csv` 为同格式 120 条，无官方答案/评分）：
 
 ```powershell
 uv run python scripts/evaluate_sample.py --topic 1 --check-only --input ../data/sample/input.csv --submissions my_team=../artifacts/sample/pred_a.csv
@@ -213,7 +213,7 @@ uv run python scripts/evaluate_sample.py --topic 1 --answer ../data/sample/answe
 uv run python scripts/generate_figures.py --run-dir ../artifacts/final/laya --baseline-dir ../artifacts/final/baseline --output-dir ../artifacts/manual/figures
 ```
 
-应生成训练损失、混淆矩阵、可靠性图和指标对比四张 PNG。这里只验证软件能生成真实图表，不要求撰写报告。
+这一步会生成训练损失、混淆矩阵、可靠性图和指标对比四张 PNG，只检查工程绘图是否正常。课程报告正文另用本地 `report/scripts/make_report_figures.py` 生成 6 幅矢量图，包括推理流程、概率校准和扩展诊断对比，详见 [`report/assets/figures/README.md`](../report/assets/figures/README.md)。
 
 ## 7. 常见问题
 

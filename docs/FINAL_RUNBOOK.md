@@ -1,10 +1,10 @@
 # 最终测试演练操作手册
 
-本手册用于在本机 Windows + RTX 5070 Ti 上完成一次课题一离线最终测试演练。截至 2026-12-13 正式 120 条输入尚未提供，本手册用 10 条样例验证流程，并用复制生成的 120 条压力输入检查吞吐和格式；压力输入不代表正式成绩。
+本手册面向本机 Windows + RTX 5070 Ti，记录课题一离线测试演练的完整步骤。正式 120 条输入已经放在 `data/test/hotel_test_input.csv`，并做过一次本地离线运行（平均 10.91 ms/条，无官方答案或评分）。演练仍先用 10 条样例走通流程，再用复制生成的 120 条压力输入检查吞吐和格式；两者都不代表正式成绩。
 
-需要浏览器工作台时，在仓库根目录执行 `pwsh -NoProfile -File code/scripts/start_visualization.ps1` 即可同时拉起 8766 推理服务和 8765 界面；本手册保留 CLI 逐步流程用于留痕和排障。
+如果要用浏览器工作台，在仓库根目录运行 `pwsh -NoProfile -File code/scripts/start_visualization.ps1`，会同时启动 8766 推理服务和 8765 界面。下面的命令行步骤保留下来，便于留痕和排障。
 
-所有命令均在 **PowerShell 7（pwsh）** 中执行。
+以下命令均在 **PowerShell 7（pwsh）** 中执行。
 
 ## 1. 进入项目并检查环境
 
@@ -45,7 +45,7 @@ Set-Location code
 uv run python -c "from calibration import load_isotonic; print(type(load_isotonic('../artifacts/final/laya/direction_calibration/direction_isotonic.joblib')))"
 ```
 
-注意：扁平化模块后，校准器需要在当前结构下重新拟合保存；不要复用记录旧模块路径的 joblib。
+注意：模块改成扁平结构后，校准器要在当前结构下重新拟合并保存；不要复用记录了旧模块路径的 joblib。
 
 ## 3. 准备输入
 
@@ -63,7 +63,7 @@ SAMPLE1_01,房间干净，服务很好。
 - 空文件、重复 ID 会直接报错；
 - 不需要答案列。
 
-本次演练使用 `data/sample/input.csv`。正式评测时把下面命令中的输入路径换成本次评测的 120 条文件即可。
+本次演练使用 `data/sample/input.csv`；验证正式输入格式时可把下面命令的输入路径换成 `data/test/hotel_test_input.csv`（120 条，仅含 `id,review`）。
 
 ## 4. 运行离线预测
 
@@ -146,7 +146,7 @@ uv run python scripts/predict.py --topic 1 --input ../artifacts/final_dry_run/st
 uv run python scripts/evaluate_sample.py --topic 1 --check-only --input ../artifacts/final_dry_run/stress_input_120.csv --submissions a=../artifacts/final_dry_run/stress_120_a.csv b=../artifacts/final_dry_run/stress_120_b.csv
 ```
 
-历史压力演练结果（优化前基线；当前封版验收见 [FINAL_ACCEPTANCE.md](FINAL_ACCEPTANCE.md) 第 7 节）：
+下面是优化前基线留下的历史压力演练结果；当前封版的验收记录见 [FINAL_ACCEPTANCE.md](FINAL_ACCEPTANCE.md) 第 7 节。
 
 | 项目 | 结果 |
 |---|---|
@@ -161,7 +161,7 @@ uv run python scripts/evaluate_sample.py --topic 1 --check-only --input ../artif
 
 注意：batch=2 的 CSV 中每行记录的是所属批次总耗时，因此中位数看起来约为 batch=1 的两倍；它不代表单条真实耗时减半。正式计时口径未明确前，优先使用 batch=1。
 
-当前封版（sample_extend 全量混合，CUDA Graph，10 条样例）最近一次验收为 2 次 `id/pred_label/confidence` 一致、格式与 ID 校验通过，`avg_inference_ms` 均值 14.5 ms；120 条压力输入均值 12.5 ms。证据见 `artifacts/final_acceptance/20261213-234541/` 与 `artifacts/final_acceptance/20261213-234638/`。
+当前封版（sample_extend 全量混合，CUDA Graph）最近一次用 10 条样例验收运行了 2 次：两次 `id/pred_label/confidence` 一致，格式和 ID 校验通过，`avg_inference_ms` 均值为 14.5 ms；120 条压力输入均值为 12.5 ms。证据在 `artifacts/final_acceptance/20261213-234541/` 和 `artifacts/final_acceptance/20261213-234638/`。正式 120 条输入的本地离线运行平均每条 10.91 ms，总墙钟 1.4745 s，记录保存在 `artifacts/ui_runs/20261214-032458-0001-formal-b997c5/`；它只能说明离线运行和输出格式，不包含官方答案或成绩。
 
 ## 9. 代码质量检查
 
@@ -174,7 +174,7 @@ uv run --locked ty check src tests
 uv lock --check
 ```
 
-本次结果为 **674 passed, 2 skipped**，Ruff、ty 和锁文件检查均通过。
+最近一次运行结果为 **674 passed, 2 skipped**，Ruff、ty 和锁文件检查均通过。
 
 ## 10. 正式最终测试前的最后检查
 

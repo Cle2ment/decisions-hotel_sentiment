@@ -1,9 +1,6 @@
 # 最终测试一键验收（scripts/final_check.py）
 
-`scripts/final_check.py` 在本机一次完成最终测试预检与验收演练：预检（不加载模型）→
-常驻推理服务 → repeat 次预测 → 一致性/格式/ID 校验 → `summary.json` 与可读摘要。
-与 [FINAL_RUNBOOK.md](FINAL_RUNBOOK.md) 的手动逐步演练互补：正式最终测试前建议先跑本脚本
-确认全链路，正式评测当天再按 RUNBOOK 手动执行留痕。
+`scripts/final_check.py` 用一条命令串起测试预检和验收演练：先做不加载模型的预检，再启动常驻推理服务，按 `repeat` 次运行预测，检查一致性、格式和 ID，最后写出 `summary.json` 和可读摘要。它与 [FINAL_RUNBOOK.md](FINAL_RUNBOOK.md) 的手动逐步骤流程互为补充；正式评测前可先跑本脚本确认全链路，需要留痕时再按 RUNBOOK 手动执行。
 
 所有产物保留在 `artifacts/final_acceptance/<timestamp>/`，任何失败非零退出且不删除日志。
 
@@ -36,13 +33,13 @@ uv run python scripts/final_check.py --input ../data/sample/input.csv --repeat 3
 
 退出码：`0` 验收通过；`1` 验收未通过（原因写入 summary 与 stderr）；`2` 用法错误。
 
-正式 120 条输入就位后，仅替换 `--input` 路径（同格式 `id,review`），其余口径不变。
+正式 120 条输入位于 `data/test/hotel_test_input.csv`（同格式 `id,review`）。演练时可只替换 `--input` 路径，其余口径不变；该输入没有官方答案或评分。
 
 ## 2. 四个阶段
 
 ### 阶段 1：预检（不加载模型）
 
-- 资产存在性 + SHA-256（哈希记录进 `summary.json`，供最终测试日留档比对）：
+- 检查资产是否存在并计算 SHA-256，哈希写入 `summary.json` 供后续比对：
   - `artifacts/final/laya/head.pt`、`config.json`、`temperature.json`、
     `direction_calibration/direction_isotonic.joblib`；
   - `artifacts/final/baseline/baseline_tfidf_logreg.joblib` 与其 `config.json`；
@@ -142,7 +139,7 @@ artifacts/final_acceptance/<timestamp>/
 
 ## 6. 代码质量检查
 
-预检与汇总逻辑的单元测试不依赖 GPU、不启动服务、不联网：
+预检和汇总逻辑的单元测试不依赖 GPU，不启动服务，也不联网：
 
 ```bash
 uv run pytest tests/test_final_check.py -q
@@ -183,4 +180,6 @@ uv run python scripts/final_check.py --input ../artifacts/final_dry_run/stress_i
 - 证据目录：`artifacts/final_acceptance/20261213-234638/`。
 
 两次验收均由脚本启动并清理服务，默认端口 8766 无遗留监听进程。
+
+正式 120 条输入另于 2026-12-14 完成一次本地常驻服务离线运行（CUDA Graph）。输出 120 行并通过格式及 ID 顺序检查，平均单条推理耗时 10.91 ms、总推理时间 1.3087 s、当次墙钟 1.4745 s，服务启动 10.7137 s。证据保存在 `artifacts/ui_runs/20261214-032458-0001-formal-b997c5/`；该次运行没有官方答案或评分，不能作为正式成绩。
 
