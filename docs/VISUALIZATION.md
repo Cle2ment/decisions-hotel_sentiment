@@ -36,7 +36,7 @@ uv run python ../visualization/server.py
 
 浏览器打开 `http://127.0.0.1:8765`。推理服务默认监听 `127.0.0.1:8766`，界面服务监听 `127.0.0.1:8765`。两个服务都不应对外网开放。
 
-首次启动时，推理服务完成一次模型加载与预热；之后 UI 和 CLI 复用同一个模型实例。`--cuda-graph` 启用已验收的分桶捕获加速，不加该参数时保持 eager 行为。性能验收与不采用路线见 [PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md)。
+首次启动时，推理服务完成一次模型加载与预热；之后 UI 和 CLI 复用同一个模型实例。`--cuda-graph` 启用已验收的分桶捕获加速，不加该参数时保持 eager 行为。见[当前性能口径](PERFORMANCE_PROTOCOL.md)。
 
 ## 页面操作
 

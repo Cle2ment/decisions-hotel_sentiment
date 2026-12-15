@@ -16,7 +16,7 @@
 ## 目录
 
 - `code/`：可复现的数据处理、训练、校准、评测和预测代码。
-- `artifacts/`：本地数据划分、模型、日志、预测和图表，不纳入 Git。
+- `artifacts/`：本地数据划分、模型、日志和预测，不纳入 Git。
 - `data/`：`sample/` 为最终测试的 10 条样例，`sample_extend/` 为真实中文酒店困难扩展集；正式评测输入仍为同格式 120 条。
 - `plan/`：本地实施计划，不纳入 Git。
 - `vendor/`：数据来源子模块。
@@ -28,14 +28,10 @@
 ```bash
 cd code
 uv sync --locked
-uv run python scripts/prepare_data.py --input ../vendor/ChineseNlpCorpus/datasets/ChnSentiCorp_htl_all/ChnSentiCorp_htl_all.csv --output-dir ../artifacts/data
-uv run python scripts/run_baseline.py --data-dir ../artifacts/data --output-dir ../artifacts/final/baseline --ngram-range 1 3 --C 4.0
 uv run python scripts/smoke_model.py --device cuda
-uv run python scripts/evaluate_laya.py --run-dir ../artifacts/final/laya --out ../artifacts/final/laya/evaluation --splits validation test --device cuda
-uv run python scripts/generate_figures.py --run-dir ../artifacts/final/laya --baseline-dir ../artifacts/final/baseline --output-dir ../artifacts/final/figures --split test
 ```
 
-上述 `final/` 命令用于记录冻结证据，重复执行会覆盖同名产物；日常复验请按 `docs/MANUAL_TESTING.md` 使用独立输出目录。
+复现数据划分、基线和模型评测时，按 [手动验证手册](docs/MANUAL_TESTING.md) 使用独立输出目录。`artifacts/final/baseline/` 中是封版推理使用的回退模型，不能用独立传统基线覆盖。
 
 模型首次由 `smoke_model.py` 或 `train_laya.py` 从指定 Hugging Face revision 下载，之后评测与预测默认离线。离线预测按课题一提交格式输出（固定 4 列 `id,pred_label,confidence,latency_ms`，同目录写 `<output>.meta.json`）：
 
@@ -68,7 +64,7 @@ uv run --locked ruff check .
 uv run --locked ty check src tests
 ```
 
-完整的训练与复验步骤见 [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md)，正式最终测试演练见 [docs/FINAL_RUNBOOK.md](docs/FINAL_RUNBOOK.md)。本机 120 条压力演练的 batch=1 平均耗时为 12.16～12.87 ms，格式与重复预测检查均通过。优化尝试与负结果汇总见 [docs/OPTIMIZATION_REVIEW.md](docs/OPTIMIZATION_REVIEW.md)。本地可视化分析与最终测试工作台的使用方式见 [docs/VISUALIZATION.md](docs/VISUALIZATION.md)；工作台支持预测完成后上传答案 CSV，现场计算 Accuracy、Macro-F1、两类召回、15 箱 ECE、单条耗时与错例。
+完整的训练与复验步骤见 [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md)，正式最终测试演练见 [docs/FINAL_RUNBOOK.md](docs/FINAL_RUNBOOK.md)。本机 120 条压力演练的 batch=1 平均耗时为 12.16～12.87 ms，格式与重复预测检查均通过。本地可视化分析与最终测试工作台的使用方式见 [docs/VISUALIZATION.md](docs/VISUALIZATION.md)；工作台支持预测完成后上传答案 CSV，现场计算 Accuracy、Macro-F1、两类召回、15 箱 ECE、单条耗时与错例。
 
 ## 最终冻结结果
 
@@ -87,6 +83,6 @@ uv run --locked ty check src tests
 
 启用 CUDA Graph 后，10 条样例验收的 `avg_inference_ms` 为 15.28 / 13.72 ms（均值 14.5 ms）；120 条压力输入为 12.16 / 12.87 ms（均值 12.5 ms）。两种模型的硬件与机器负载不同，耗时不作直接高低判断。
 
-最终产物位于 `artifacts/final/laya/`、`artifacts/final/baseline/`、`artifacts/final/analysis_validation/` 和 `artifacts/final/figures/`。当前代码已通过全量测试、Ruff、ty、编码器训练前后指纹一致性检查和离线预测复跑一致性检查。
+最终工程产物位于 `artifacts/final/laya/`、`artifacts/final/baseline/` 和 `artifacts/final/analysis_validation/`。当前代码已通过全量测试、Ruff、ty、编码器训练前后指纹一致性检查和离线预测复跑一致性检查。
 
 离线预测输出为课题一提交格式（`id,pred_label,confidence,latency_ms` + `<output>.meta.json`）。同一输入与配置复跑时 `id/pred_label/confidence` 逐行一致；`latency_ms` 与 meta 中的耗时字段是真实测量（含首条 CUDA 预热），跨复跑不逐字节复现，也不以固定 SHA-256 作为验收口径。
