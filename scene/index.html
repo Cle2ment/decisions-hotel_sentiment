@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>点积与抵消 · 情感评分实验台</title>
+  <!-- exhibit-css -->
+</head>
+<body>
+  <main class="lab">
+    <header class="masthead">
+      <div class="identity">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 5h26v26H5zM5 14h26M5 22h26M14 5v26M22 5v26" stroke="currentColor"/><path d="M14 14h8v8h-8z" fill="currentColor"/></svg>
+        <div><strong>情感评分实验台</strong><small>LAYA · 线性评分器</small></div>
+      </div>
+      <div class="head-right"><span class="badge"><i></i> 离线实测回放</span><button id="records" class="outline" type="button" aria-haspopup="dialog">查看推理记录 ↗</button></div>
+    </header>
+    <div class="bench">
+      <section class="stage" aria-label="点积仪">
+        <div class="stage-head">
+          <div>
+            <div class="catalog">DP–768 <span></span> 双样本线性评分</div>
+            <h1>点积与抵消</h1>
+          </div>
+          <div class="formula-chip">
+            <span class="math">Xw + b</span>
+            <span>(2 × 768) × (768 × 1) + b</span>
+          </div>
+        </div>
+        <div class="scene-window">
+          <div class="scene" id="scene" aria-label="点积仪三维模型"></div>
+          <div class="view-tools" role="group" aria-label="取景">
+            <button type="button" id="overview" aria-pressed="true">全景</button>
+            <button type="button" id="detail" aria-pressed="false">单维特写</button>
+            <button type="button" id="meters" aria-pressed="false">量块特写</button>
+          </div>
+          <p id="scene-error" class="scene-error" hidden>三维画面未能开启。仍可用时间轴与下方读数查看实测计算。</p>
+          <div class="nameplate" aria-hidden="true"><span>DP</span><small>768</small></div>
+        </div>
+        <div class="scene-caption">
+          <div class="tray-key" aria-label="阵列从后到前的顺序">
+            <strong>从后向前</strong>
+            <span class="tray-label">共用权重 <b>w</b></span>
+            <span class="tray-label" id="tray-a">输入 A</span>
+            <span class="tray-label" id="tray-b">输入 B</span>
+            <span id="tray-note">相乘时，A、B 的格子依次由输入值变为乘积。</span>
+          </div>
+          <span><i class="dot pos"></i> 正值 <i class="dot neg"></i> 负值 <i class="dot neutral"></i> 零值</span>
+          <span>拖动旋转 · 滚轮或双指缩放 · 点击格点选择维度</span>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-label="实测读数">
+        <div class="inspect-head">
+          <div class="catalog"><span id="step-count">01 / 05</span><span></span> 计算读数</div>
+          <h2 id="phase-title">同维对齐</h2>
+          <p id="phase-description"></p>
+        </div>
+        <div class="readings" id="readings"></div>
+        <section class="dim-controls" aria-label="选择维度">
+          <div class="dim-title"><strong>追踪同一维度</strong><button type="button" class="link-button" id="largest">差值最大</button></div>
+          <div class="dim-inputs">
+            <button type="button" id="previous-dim" class="square" aria-label="上一维">‹</button>
+            <label><span class="sr-only">维度编号</span><input id="dim" type="number" min="1" max="768" value="1" step="1" inputmode="numeric"><small>/ 768</small></label>
+            <button type="button" id="next-dim" class="square" aria-label="下一维">›</button>
+          </div>
+          <input type="range" id="dim-slider" min="1" max="768" value="1" step="1" aria-label="选择维度">
+          <p class="dimension-location" id="dimension-location"></p>
+        </section>
+        <p class="metrology" id="metrology">32 × 24 只用于排布，不是算式的行列。各组格高按数值绝对值的平方根缩放，零值平齐。</p>
+      </aside>
+
+      <section class="transport" aria-label="计算回放">
+        <div class="transport-buttons">
+          <button type="button" class="play" id="play"><span aria-hidden="true" id="play-icon">▶</span><span id="play-name">播放计算</span></button>
+          <button type="button" class="square" id="previous" aria-label="上一步" title="上一步">‹</button>
+          <button type="button" class="square" id="next" aria-label="下一步" title="下一步">›</button>
+        </div>
+        <div class="timeline">
+          <div class="chapters" id="chapters" aria-label="计算步骤"></div>
+          <input type="range" id="scrub" min="0" max="5" step=".01" value="0" aria-label="拖动计算进度">
+        </div>
+        <div class="step-indicator" aria-hidden="true"><b id="big-step">01</b><small>/ 05</small></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="run-records" aria-labelledby="records-title">
+    <div class="dialog-head">
+      <div><div class="catalog">离线实测 <span></span> 同一模型 · 两条评论</div><h2 id="records-title">推理记录</h2></div>
+      <form method="dialog"><button class="square" type="submit" aria-label="关闭推理记录">×</button></form>
+    </div>
+    <div class="record-tabs" role="group" aria-label="记录类型">
+      <button type="button" id="prob-tab" aria-pressed="true">分数到概率</button>
+      <button type="button" id="trace-tab" aria-pressed="false">分词与层响应</button>
+    </div>
+    <div id="record-content"></div>
+  </dialog>
+  <!-- exhibit-js -->
+</body>
+</html>

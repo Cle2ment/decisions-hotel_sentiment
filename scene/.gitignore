@@ -1,0 +1,4 @@
+/node_modules/
+/dist/
+# The replay includes local scorer weights. Keep both it and its bundle local.
+/data/replay.json
