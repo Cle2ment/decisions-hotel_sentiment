@@ -111,3 +111,10 @@ CUDA Graph 已在常驻服务中启用。扩展训练前的同进程配对对照
 最终工程产物位于 `artifacts/final/laya/`、`artifacts/final/baseline/` 和 `artifacts/final/analysis_validation/`。当前代码已通过全量测试、Ruff、ty、编码器训练前后指纹一致性检查和离线预测复跑一致性检查。
 
 离线预测输出为课题一提交格式（`id,pred_label,confidence,latency_ms` + `<output>.meta.json`）。同一输入与配置复跑时 `id/pred_label/confidence` 逐行一致；`latency_ms` 与 meta 中的耗时字段是真实测量（含首条 CUDA 预热），跨复跑不逐字节复现，也不以固定 SHA-256 作为验收口径。
+
+## 许可证
+
+- 原创源代码和脚本采用 [MITNC-1.0](LICENSE)。
+- README、技术文档、课程报告及其预览截图中的原创文字由著作权人保留所有权利（All Rights Reserved）。
+
+第三方数据集、模型、依赖项及引用材料仍适用各自的许可条款。详见[许可范围与版权声明](LICENSE)。
