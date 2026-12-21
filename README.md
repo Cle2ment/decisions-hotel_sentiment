@@ -1,5 +1,16 @@
 # 酒店评论情感判断
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg?logo=github&logoColor=white)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://docs.python.org/3.13/)
+[![PyTorch 2.11](https://img.shields.io/badge/PyTorch-2.11-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![CUDA 12.8](https://img.shields.io/badge/CUDA-12.8-76B900?logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-toolkit)
+[![Laya-Multilingual](https://img.shields.io/badge/Model-Laya--Multilingual-FFCC4D?logo=huggingface&logoColor=white)](https://huggingface.co/convaiinnovations/laya-multilingual)
+
+[![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![TypeScript](https://img.shields.io/badge/Frontend-TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![uv](https://img.shields.io/badge/Package-uv-7248B9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
+
 基于课程指定的 Laya-Multilingual（322M，冻结编码器、仅训练决策头），对中文酒店评论做正向／负向二分类，输出预测类别及其置信度。代码覆盖数据处理、训练、概率校准、离线预测和 CUDA Graph 推理加速；本地工作台用于查看结果、复查错例和运行预测。课程报告共 16 页。
 
 协作与合并规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
