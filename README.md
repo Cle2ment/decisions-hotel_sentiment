@@ -1,6 +1,6 @@
 # 酒店评论情感判断
 
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg?logo=github&logoColor=white)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg?logo=github&logoColor=white)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
 [![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://docs.python.org/3.13/)
 [![PyTorch 2.11](https://img.shields.io/badge/PyTorch-2.11-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
@@ -125,7 +125,7 @@ CUDA Graph 已在常驻服务中启用。扩展训练前的同进程配对对照
 
 ## 许可证
 
-- 原创源代码和脚本采用 [MITNC-1.0](LICENSE)。
+- 原创源代码和脚本采用 [MITNC-1.1](LICENSE)。
 - README、技术文档、课程报告及其预览截图中的原创文字由著作权人保留所有权利（All Rights Reserved）。
 
 第三方数据集、模型、依赖项及引用材料仍适用各自的许可条款。详见[许可范围与版权声明](LICENSE)。
